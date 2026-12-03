@@ -180,6 +180,57 @@ def cmd_launch(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_render(args: argparse.Namespace) -> int:
+    import shutil
+    import subprocess
+
+    out_dir = Path(args.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    title = args.title.replace("'", "")
+    hook = args.hook.replace("'", "")
+
+    img_out = out_dir / "post_image.png"
+    if shutil.which("magick"):
+        subprocess.run(
+            [
+                "magick", "-size", "1080x1080", "xc:#0f172a",
+                "-gravity", "center", "-fill", "#38bdf8", "-pointsize", "64",
+                "-annotate", "+0-80", title,
+                "-fill", "#f8fafc", "-pointsize", "36",
+                "-annotate", "+0+60", hook,
+                str(img_out),
+            ],
+            check=False,
+        )
+        if img_out.exists():
+            print(f"Rendered {img_out}")
+    else:
+        print("Warning: ImageMagick ('magick') not found; skipping image render.")
+
+    vid_out = out_dir / "reel.mp4"
+    if shutil.which("ffmpeg"):
+        if args.bg and Path(args.bg).exists():
+            vf = (
+                "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
+                f"drawtext=text='{title}':fontcolor=white:fontsize=64:x=(w-text_w)/2:y=h*0.35,"
+                f"drawtext=text='{hook}':fontcolor=#38bdf8:fontsize=40:x=(w-text_w)/2:y=h*0.45"
+            )
+            cmd = ["ffmpeg", "-y", "-i", args.bg, "-t", "10", "-vf", vf, "-c:a", "copy", str(vid_out)]
+        else:
+            vf = (
+                f"drawtext=text='{title}':fontcolor=white:fontsize=64:x=(w-text_w)/2:y=h*0.40,"
+                f"drawtext=text='{hook}':fontcolor=#38bdf8:fontsize=40:x=(w-text_w)/2:y=h*0.50"
+            )
+            cmd = ["ffmpeg", "-y", "-f", "lavfi", "-i", "color=c=#0f172a:s=1080x1920:d=8", "-vf", vf, str(vid_out)]
+        subprocess.run(cmd, capture_output=True, check=False)
+        if vid_out.exists():
+            print(f"Rendered {vid_out}")
+    else:
+        print("Warning: ffmpeg not found; skipping video render.")
+
+    return 0
+
+
 def cmd_consult(args: argparse.Namespace) -> int:
     idea = args.idea or input("What is your idea, product, or topic? ").strip()
     goal = args.goal or input("What is your goal? (e.g. GitHub stars, followers, leads): ").strip() or "engagement & growth"
@@ -227,6 +278,57 @@ def cmd_consult(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_render(args: argparse.Namespace) -> int:
+    import shutil
+    import subprocess
+
+    out_dir = Path(args.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    title = args.title.replace("'", "")
+    hook = args.hook.replace("'", "")
+
+    img_out = out_dir / "post_image.png"
+    if shutil.which("magick"):
+        subprocess.run(
+            [
+                "magick", "-size", "1080x1080", "xc:#0f172a",
+                "-gravity", "center", "-fill", "#38bdf8", "-pointsize", "64",
+                "-annotate", "+0-80", title,
+                "-fill", "#f8fafc", "-pointsize", "36",
+                "-annotate", "+0+60", hook,
+                str(img_out),
+            ],
+            check=False,
+        )
+        if img_out.exists():
+            print(f"Rendered {img_out}")
+    else:
+        print("Warning: ImageMagick ('magick') not found; skipping image render.")
+
+    vid_out = out_dir / "reel.mp4"
+    if shutil.which("ffmpeg"):
+        if args.bg and Path(args.bg).exists():
+            vf = (
+                "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
+                f"drawtext=text='{title}':fontcolor=white:fontsize=64:x=(w-text_w)/2:y=h*0.35,"
+                f"drawtext=text='{hook}':fontcolor=#38bdf8:fontsize=40:x=(w-text_w)/2:y=h*0.45"
+            )
+            cmd = ["ffmpeg", "-y", "-i", args.bg, "-t", "10", "-vf", vf, "-c:a", "copy", str(vid_out)]
+        else:
+            vf = (
+                f"drawtext=text='{title}':fontcolor=white:fontsize=64:x=(w-text_w)/2:y=h*0.40,"
+                f"drawtext=text='{hook}':fontcolor=#38bdf8:fontsize=40:x=(w-text_w)/2:y=h*0.50"
+            )
+            cmd = ["ffmpeg", "-y", "-f", "lavfi", "-i", "color=c=#0f172a:s=1080x1920:d=8", "-vf", vf, str(vid_out)]
+        subprocess.run(cmd, capture_output=True, check=False)
+        if vid_out.exists():
+            print(f"Rendered {vid_out}")
+    else:
+        print("Warning: ffmpeg not found; skipping video render.")
+
+    return 0
+
+
 def post_json(url: str, payload: dict, headers: dict[str, str] | None = None) -> tuple[int, str]:
     req_headers = {"Content-Type": "application/json", **(headers or {})}
     data = json.dumps(payload).encode("utf-8")
@@ -238,6 +340,57 @@ def post_json(url: str, payload: dict, headers: dict[str, str] | None = None) ->
         return exc.code, exc.read().decode("utf-8", errors="ignore")
     except urllib.error.URLError as exc:
         return 0
+
+
+def cmd_render(args: argparse.Namespace) -> int:
+    import shutil
+    import subprocess
+
+    out_dir = Path(args.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    title = args.title.replace("'", "")
+    hook = args.hook.replace("'", "")
+
+    img_out = out_dir / "post_image.png"
+    if shutil.which("magick"):
+        subprocess.run(
+            [
+                "magick", "-size", "1080x1080", "xc:#0f172a",
+                "-gravity", "center", "-fill", "#38bdf8", "-pointsize", "64",
+                "-annotate", "+0-80", title,
+                "-fill", "#f8fafc", "-pointsize", "36",
+                "-annotate", "+0+60", hook,
+                str(img_out),
+            ],
+            check=False,
+        )
+        if img_out.exists():
+            print(f"Rendered {img_out}")
+    else:
+        print("Warning: ImageMagick ('magick') not found; skipping image render.")
+
+    vid_out = out_dir / "reel.mp4"
+    if shutil.which("ffmpeg"):
+        if args.bg and Path(args.bg).exists():
+            vf = (
+                "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
+                f"drawtext=text='{title}':fontcolor=white:fontsize=64:x=(w-text_w)/2:y=h*0.35,"
+                f"drawtext=text='{hook}':fontcolor=#38bdf8:fontsize=40:x=(w-text_w)/2:y=h*0.45"
+            )
+            cmd = ["ffmpeg", "-y", "-i", args.bg, "-t", "10", "-vf", vf, "-c:a", "copy", str(vid_out)]
+        else:
+            vf = (
+                f"drawtext=text='{title}':fontcolor=white:fontsize=64:x=(w-text_w)/2:y=h*0.40,"
+                f"drawtext=text='{hook}':fontcolor=#38bdf8:fontsize=40:x=(w-text_w)/2:y=h*0.50"
+            )
+            cmd = ["ffmpeg", "-y", "-f", "lavfi", "-i", "color=c=#0f172a:s=1080x1920:d=8", "-vf", vf, str(vid_out)]
+        subprocess.run(cmd, capture_output=True, check=False)
+        if vid_out.exists():
+            print(f"Rendered {vid_out}")
+    else:
+        print("Warning: ffmpeg not found; skipping video render.")
+
+    return 0
 
 
 def cmd_consult(args: argparse.Namespace) -> int:
@@ -283,6 +436,57 @@ def cmd_consult(args: argparse.Namespace) -> int:
         out_file = out_dir / f"{platform}.md"
         out_file.write_text(content + "\n", encoding="utf-8")
         print(f"Generated {out_file}")
+
+    return 0
+
+
+def cmd_render(args: argparse.Namespace) -> int:
+    import shutil
+    import subprocess
+
+    out_dir = Path(args.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    title = args.title.replace("'", "")
+    hook = args.hook.replace("'", "")
+
+    img_out = out_dir / "post_image.png"
+    if shutil.which("magick"):
+        subprocess.run(
+            [
+                "magick", "-size", "1080x1080", "xc:#0f172a",
+                "-gravity", "center", "-fill", "#38bdf8", "-pointsize", "64",
+                "-annotate", "+0-80", title,
+                "-fill", "#f8fafc", "-pointsize", "36",
+                "-annotate", "+0+60", hook,
+                str(img_out),
+            ],
+            check=False,
+        )
+        if img_out.exists():
+            print(f"Rendered {img_out}")
+    else:
+        print("Warning: ImageMagick ('magick') not found; skipping image render.")
+
+    vid_out = out_dir / "reel.mp4"
+    if shutil.which("ffmpeg"):
+        if args.bg and Path(args.bg).exists():
+            vf = (
+                "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
+                f"drawtext=text='{title}':fontcolor=white:fontsize=64:x=(w-text_w)/2:y=h*0.35,"
+                f"drawtext=text='{hook}':fontcolor=#38bdf8:fontsize=40:x=(w-text_w)/2:y=h*0.45"
+            )
+            cmd = ["ffmpeg", "-y", "-i", args.bg, "-t", "10", "-vf", vf, "-c:a", "copy", str(vid_out)]
+        else:
+            vf = (
+                f"drawtext=text='{title}':fontcolor=white:fontsize=64:x=(w-text_w)/2:y=h*0.40,"
+                f"drawtext=text='{hook}':fontcolor=#38bdf8:fontsize=40:x=(w-text_w)/2:y=h*0.50"
+            )
+            cmd = ["ffmpeg", "-y", "-f", "lavfi", "-i", "color=c=#0f172a:s=1080x1920:d=8", "-vf", vf, str(vid_out)]
+        subprocess.run(cmd, capture_output=True, check=False)
+        if vid_out.exists():
+            print(f"Rendered {vid_out}")
+    else:
+        print("Warning: ffmpeg not found; skipping video render.")
 
     return 0, str(exc.reason)
 
@@ -334,6 +538,57 @@ def cmd_publish(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_render(args: argparse.Namespace) -> int:
+    import shutil
+    import subprocess
+
+    out_dir = Path(args.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    title = args.title.replace("'", "")
+    hook = args.hook.replace("'", "")
+
+    img_out = out_dir / "post_image.png"
+    if shutil.which("magick"):
+        subprocess.run(
+            [
+                "magick", "-size", "1080x1080", "xc:#0f172a",
+                "-gravity", "center", "-fill", "#38bdf8", "-pointsize", "64",
+                "-annotate", "+0-80", title,
+                "-fill", "#f8fafc", "-pointsize", "36",
+                "-annotate", "+0+60", hook,
+                str(img_out),
+            ],
+            check=False,
+        )
+        if img_out.exists():
+            print(f"Rendered {img_out}")
+    else:
+        print("Warning: ImageMagick ('magick') not found; skipping image render.")
+
+    vid_out = out_dir / "reel.mp4"
+    if shutil.which("ffmpeg"):
+        if args.bg and Path(args.bg).exists():
+            vf = (
+                "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
+                f"drawtext=text='{title}':fontcolor=white:fontsize=64:x=(w-text_w)/2:y=h*0.35,"
+                f"drawtext=text='{hook}':fontcolor=#38bdf8:fontsize=40:x=(w-text_w)/2:y=h*0.45"
+            )
+            cmd = ["ffmpeg", "-y", "-i", args.bg, "-t", "10", "-vf", vf, "-c:a", "copy", str(vid_out)]
+        else:
+            vf = (
+                f"drawtext=text='{title}':fontcolor=white:fontsize=64:x=(w-text_w)/2:y=h*0.40,"
+                f"drawtext=text='{hook}':fontcolor=#38bdf8:fontsize=40:x=(w-text_w)/2:y=h*0.50"
+            )
+            cmd = ["ffmpeg", "-y", "-f", "lavfi", "-i", "color=c=#0f172a:s=1080x1920:d=8", "-vf", vf, str(vid_out)]
+        subprocess.run(cmd, capture_output=True, check=False)
+        if vid_out.exists():
+            print(f"Rendered {vid_out}")
+    else:
+        print("Warning: ffmpeg not found; skipping video render.")
+
+    return 0
+
+
 def cmd_consult(args: argparse.Namespace) -> int:
     idea = args.idea or input("What is your idea, product, or topic? ").strip()
     goal = args.goal or input("What is your goal? (e.g. GitHub stars, followers, leads): ").strip() or "engagement & growth"
@@ -377,6 +632,57 @@ def cmd_consult(args: argparse.Namespace) -> int:
         out_file = out_dir / f"{platform}.md"
         out_file.write_text(content + "\n", encoding="utf-8")
         print(f"Generated {out_file}")
+
+    return 0
+
+
+def cmd_render(args: argparse.Namespace) -> int:
+    import shutil
+    import subprocess
+
+    out_dir = Path(args.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    title = args.title.replace("'", "")
+    hook = args.hook.replace("'", "")
+
+    img_out = out_dir / "post_image.png"
+    if shutil.which("magick"):
+        subprocess.run(
+            [
+                "magick", "-size", "1080x1080", "xc:#0f172a",
+                "-gravity", "center", "-fill", "#38bdf8", "-pointsize", "64",
+                "-annotate", "+0-80", title,
+                "-fill", "#f8fafc", "-pointsize", "36",
+                "-annotate", "+0+60", hook,
+                str(img_out),
+            ],
+            check=False,
+        )
+        if img_out.exists():
+            print(f"Rendered {img_out}")
+    else:
+        print("Warning: ImageMagick ('magick') not found; skipping image render.")
+
+    vid_out = out_dir / "reel.mp4"
+    if shutil.which("ffmpeg"):
+        if args.bg and Path(args.bg).exists():
+            vf = (
+                "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
+                f"drawtext=text='{title}':fontcolor=white:fontsize=64:x=(w-text_w)/2:y=h*0.35,"
+                f"drawtext=text='{hook}':fontcolor=#38bdf8:fontsize=40:x=(w-text_w)/2:y=h*0.45"
+            )
+            cmd = ["ffmpeg", "-y", "-i", args.bg, "-t", "10", "-vf", vf, "-c:a", "copy", str(vid_out)]
+        else:
+            vf = (
+                f"drawtext=text='{title}':fontcolor=white:fontsize=64:x=(w-text_w)/2:y=h*0.40,"
+                f"drawtext=text='{hook}':fontcolor=#38bdf8:fontsize=40:x=(w-text_w)/2:y=h*0.50"
+            )
+            cmd = ["ffmpeg", "-y", "-f", "lavfi", "-i", "color=c=#0f172a:s=1080x1920:d=8", "-vf", vf, str(vid_out)]
+        subprocess.run(cmd, capture_output=True, check=False)
+        if vid_out.exists():
+            print(f"Rendered {vid_out}")
+    else:
+        print("Warning: ffmpeg not found; skipping video render.")
 
     return 0
 
@@ -411,6 +717,12 @@ def main() -> int:
     p_consult.add_argument("--trends", action="store_true", help="Include live trends")
     p_consult.add_argument("--offline", action="store_true", help="Use offline templates")
 
+    p_render = sub.add_parser("render", help="Render a 1080x1080 post image and 1080x1920 Reel video")
+    p_render.add_argument("--title", required=True, help="Title text on the image/video")
+    p_render.add_argument("--hook", default="Built in public. Open source.", help="Hook/subtitle text")
+    p_render.add_argument("--bg", default="", help="Optional background .mp4 video path")
+    p_render.add_argument("--out", default="output", help="Output directory")
+
     args = parser.parse_args()
     if args.command == "launch":
         return cmd_launch(args)
@@ -418,6 +730,59 @@ def main() -> int:
         return cmd_publish(args)
     if args.command == "consult":
         return cmd_consult(args)
+    if args.command == "render":
+        return cmd_render(args)
+    return 0
+
+
+def cmd_render(args: argparse.Namespace) -> int:
+    import shutil
+    import subprocess
+
+    out_dir = Path(args.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    title = args.title.replace("'", "")
+    hook = args.hook.replace("'", "")
+
+    img_out = out_dir / "post_image.png"
+    if shutil.which("magick"):
+        subprocess.run(
+            [
+                "magick", "-size", "1080x1080", "xc:#0f172a",
+                "-gravity", "center", "-fill", "#38bdf8", "-pointsize", "64",
+                "-annotate", "+0-80", title,
+                "-fill", "#f8fafc", "-pointsize", "36",
+                "-annotate", "+0+60", hook,
+                str(img_out),
+            ],
+            check=False,
+        )
+        if img_out.exists():
+            print(f"Rendered {img_out}")
+    else:
+        print("Warning: ImageMagick ('magick') not found; skipping image render.")
+
+    vid_out = out_dir / "reel.mp4"
+    if shutil.which("ffmpeg"):
+        if args.bg and Path(args.bg).exists():
+            vf = (
+                "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
+                f"drawtext=text='{title}':fontcolor=white:fontsize=64:x=(w-text_w)/2:y=h*0.35,"
+                f"drawtext=text='{hook}':fontcolor=#38bdf8:fontsize=40:x=(w-text_w)/2:y=h*0.45"
+            )
+            cmd = ["ffmpeg", "-y", "-i", args.bg, "-t", "10", "-vf", vf, "-c:a", "copy", str(vid_out)]
+        else:
+            vf = (
+                f"drawtext=text='{title}':fontcolor=white:fontsize=64:x=(w-text_w)/2:y=h*0.40,"
+                f"drawtext=text='{hook}':fontcolor=#38bdf8:fontsize=40:x=(w-text_w)/2:y=h*0.50"
+            )
+            cmd = ["ffmpeg", "-y", "-f", "lavfi", "-i", "color=c=#0f172a:s=1080x1920:d=8", "-vf", vf, str(vid_out)]
+        subprocess.run(cmd, capture_output=True, check=False)
+        if vid_out.exists():
+            print(f"Rendered {vid_out}")
+    else:
+        print("Warning: ffmpeg not found; skipping video render.")
+
     return 0
 
 
@@ -464,6 +829,57 @@ def cmd_consult(args: argparse.Namespace) -> int:
         out_file = out_dir / f"{platform}.md"
         out_file.write_text(content + "\n", encoding="utf-8")
         print(f"Generated {out_file}")
+
+    return 0
+
+
+def cmd_render(args: argparse.Namespace) -> int:
+    import shutil
+    import subprocess
+
+    out_dir = Path(args.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    title = args.title.replace("'", "")
+    hook = args.hook.replace("'", "")
+
+    img_out = out_dir / "post_image.png"
+    if shutil.which("magick"):
+        subprocess.run(
+            [
+                "magick", "-size", "1080x1080", "xc:#0f172a",
+                "-gravity", "center", "-fill", "#38bdf8", "-pointsize", "64",
+                "-annotate", "+0-80", title,
+                "-fill", "#f8fafc", "-pointsize", "36",
+                "-annotate", "+0+60", hook,
+                str(img_out),
+            ],
+            check=False,
+        )
+        if img_out.exists():
+            print(f"Rendered {img_out}")
+    else:
+        print("Warning: ImageMagick ('magick') not found; skipping image render.")
+
+    vid_out = out_dir / "reel.mp4"
+    if shutil.which("ffmpeg"):
+        if args.bg and Path(args.bg).exists():
+            vf = (
+                "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
+                f"drawtext=text='{title}':fontcolor=white:fontsize=64:x=(w-text_w)/2:y=h*0.35,"
+                f"drawtext=text='{hook}':fontcolor=#38bdf8:fontsize=40:x=(w-text_w)/2:y=h*0.45"
+            )
+            cmd = ["ffmpeg", "-y", "-i", args.bg, "-t", "10", "-vf", vf, "-c:a", "copy", str(vid_out)]
+        else:
+            vf = (
+                f"drawtext=text='{title}':fontcolor=white:fontsize=64:x=(w-text_w)/2:y=h*0.40,"
+                f"drawtext=text='{hook}':fontcolor=#38bdf8:fontsize=40:x=(w-text_w)/2:y=h*0.50"
+            )
+            cmd = ["ffmpeg", "-y", "-f", "lavfi", "-i", "color=c=#0f172a:s=1080x1920:d=8", "-vf", vf, str(vid_out)]
+        subprocess.run(cmd, capture_output=True, check=False)
+        if vid_out.exists():
+            print(f"Rendered {vid_out}")
+    else:
+        print("Warning: ffmpeg not found; skipping video render.")
 
     return 0
 
@@ -481,6 +897,57 @@ def post_json(url: str, payload: dict, headers: dict[str, str] | None = None) ->
         return 0
 
 
+def cmd_render(args: argparse.Namespace) -> int:
+    import shutil
+    import subprocess
+
+    out_dir = Path(args.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    title = args.title.replace("'", "")
+    hook = args.hook.replace("'", "")
+
+    img_out = out_dir / "post_image.png"
+    if shutil.which("magick"):
+        subprocess.run(
+            [
+                "magick", "-size", "1080x1080", "xc:#0f172a",
+                "-gravity", "center", "-fill", "#38bdf8", "-pointsize", "64",
+                "-annotate", "+0-80", title,
+                "-fill", "#f8fafc", "-pointsize", "36",
+                "-annotate", "+0+60", hook,
+                str(img_out),
+            ],
+            check=False,
+        )
+        if img_out.exists():
+            print(f"Rendered {img_out}")
+    else:
+        print("Warning: ImageMagick ('magick') not found; skipping image render.")
+
+    vid_out = out_dir / "reel.mp4"
+    if shutil.which("ffmpeg"):
+        if args.bg and Path(args.bg).exists():
+            vf = (
+                "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
+                f"drawtext=text='{title}':fontcolor=white:fontsize=64:x=(w-text_w)/2:y=h*0.35,"
+                f"drawtext=text='{hook}':fontcolor=#38bdf8:fontsize=40:x=(w-text_w)/2:y=h*0.45"
+            )
+            cmd = ["ffmpeg", "-y", "-i", args.bg, "-t", "10", "-vf", vf, "-c:a", "copy", str(vid_out)]
+        else:
+            vf = (
+                f"drawtext=text='{title}':fontcolor=white:fontsize=64:x=(w-text_w)/2:y=h*0.40,"
+                f"drawtext=text='{hook}':fontcolor=#38bdf8:fontsize=40:x=(w-text_w)/2:y=h*0.50"
+            )
+            cmd = ["ffmpeg", "-y", "-f", "lavfi", "-i", "color=c=#0f172a:s=1080x1920:d=8", "-vf", vf, str(vid_out)]
+        subprocess.run(cmd, capture_output=True, check=False)
+        if vid_out.exists():
+            print(f"Rendered {vid_out}")
+    else:
+        print("Warning: ffmpeg not found; skipping video render.")
+
+    return 0
+
+
 def cmd_consult(args: argparse.Namespace) -> int:
     idea = args.idea or input("What is your idea, product, or topic? ").strip()
     goal = args.goal or input("What is your goal? (e.g. GitHub stars, followers, leads): ").strip() or "engagement & growth"
@@ -524,6 +991,57 @@ def cmd_consult(args: argparse.Namespace) -> int:
         out_file = out_dir / f"{platform}.md"
         out_file.write_text(content + "\n", encoding="utf-8")
         print(f"Generated {out_file}")
+
+    return 0
+
+
+def cmd_render(args: argparse.Namespace) -> int:
+    import shutil
+    import subprocess
+
+    out_dir = Path(args.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    title = args.title.replace("'", "")
+    hook = args.hook.replace("'", "")
+
+    img_out = out_dir / "post_image.png"
+    if shutil.which("magick"):
+        subprocess.run(
+            [
+                "magick", "-size", "1080x1080", "xc:#0f172a",
+                "-gravity", "center", "-fill", "#38bdf8", "-pointsize", "64",
+                "-annotate", "+0-80", title,
+                "-fill", "#f8fafc", "-pointsize", "36",
+                "-annotate", "+0+60", hook,
+                str(img_out),
+            ],
+            check=False,
+        )
+        if img_out.exists():
+            print(f"Rendered {img_out}")
+    else:
+        print("Warning: ImageMagick ('magick') not found; skipping image render.")
+
+    vid_out = out_dir / "reel.mp4"
+    if shutil.which("ffmpeg"):
+        if args.bg and Path(args.bg).exists():
+            vf = (
+                "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
+                f"drawtext=text='{title}':fontcolor=white:fontsize=64:x=(w-text_w)/2:y=h*0.35,"
+                f"drawtext=text='{hook}':fontcolor=#38bdf8:fontsize=40:x=(w-text_w)/2:y=h*0.45"
+            )
+            cmd = ["ffmpeg", "-y", "-i", args.bg, "-t", "10", "-vf", vf, "-c:a", "copy", str(vid_out)]
+        else:
+            vf = (
+                f"drawtext=text='{title}':fontcolor=white:fontsize=64:x=(w-text_w)/2:y=h*0.40,"
+                f"drawtext=text='{hook}':fontcolor=#38bdf8:fontsize=40:x=(w-text_w)/2:y=h*0.50"
+            )
+            cmd = ["ffmpeg", "-y", "-f", "lavfi", "-i", "color=c=#0f172a:s=1080x1920:d=8", "-vf", vf, str(vid_out)]
+        subprocess.run(cmd, capture_output=True, check=False)
+        if vid_out.exists():
+            print(f"Rendered {vid_out}")
+    else:
+        print("Warning: ffmpeg not found; skipping video render.")
 
     return 0, str(exc.reason)
 
@@ -575,6 +1093,57 @@ def cmd_publish(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_render(args: argparse.Namespace) -> int:
+    import shutil
+    import subprocess
+
+    out_dir = Path(args.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    title = args.title.replace("'", "")
+    hook = args.hook.replace("'", "")
+
+    img_out = out_dir / "post_image.png"
+    if shutil.which("magick"):
+        subprocess.run(
+            [
+                "magick", "-size", "1080x1080", "xc:#0f172a",
+                "-gravity", "center", "-fill", "#38bdf8", "-pointsize", "64",
+                "-annotate", "+0-80", title,
+                "-fill", "#f8fafc", "-pointsize", "36",
+                "-annotate", "+0+60", hook,
+                str(img_out),
+            ],
+            check=False,
+        )
+        if img_out.exists():
+            print(f"Rendered {img_out}")
+    else:
+        print("Warning: ImageMagick ('magick') not found; skipping image render.")
+
+    vid_out = out_dir / "reel.mp4"
+    if shutil.which("ffmpeg"):
+        if args.bg and Path(args.bg).exists():
+            vf = (
+                "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
+                f"drawtext=text='{title}':fontcolor=white:fontsize=64:x=(w-text_w)/2:y=h*0.35,"
+                f"drawtext=text='{hook}':fontcolor=#38bdf8:fontsize=40:x=(w-text_w)/2:y=h*0.45"
+            )
+            cmd = ["ffmpeg", "-y", "-i", args.bg, "-t", "10", "-vf", vf, "-c:a", "copy", str(vid_out)]
+        else:
+            vf = (
+                f"drawtext=text='{title}':fontcolor=white:fontsize=64:x=(w-text_w)/2:y=h*0.40,"
+                f"drawtext=text='{hook}':fontcolor=#38bdf8:fontsize=40:x=(w-text_w)/2:y=h*0.50"
+            )
+            cmd = ["ffmpeg", "-y", "-f", "lavfi", "-i", "color=c=#0f172a:s=1080x1920:d=8", "-vf", vf, str(vid_out)]
+        subprocess.run(cmd, capture_output=True, check=False)
+        if vid_out.exists():
+            print(f"Rendered {vid_out}")
+    else:
+        print("Warning: ffmpeg not found; skipping video render.")
+
+    return 0
+
+
 def cmd_consult(args: argparse.Namespace) -> int:
     idea = args.idea or input("What is your idea, product, or topic? ").strip()
     goal = args.goal or input("What is your goal? (e.g. GitHub stars, followers, leads): ").strip() or "engagement & growth"
@@ -618,6 +1187,57 @@ def cmd_consult(args: argparse.Namespace) -> int:
         out_file = out_dir / f"{platform}.md"
         out_file.write_text(content + "\n", encoding="utf-8")
         print(f"Generated {out_file}")
+
+    return 0
+
+
+def cmd_render(args: argparse.Namespace) -> int:
+    import shutil
+    import subprocess
+
+    out_dir = Path(args.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    title = args.title.replace("'", "")
+    hook = args.hook.replace("'", "")
+
+    img_out = out_dir / "post_image.png"
+    if shutil.which("magick"):
+        subprocess.run(
+            [
+                "magick", "-size", "1080x1080", "xc:#0f172a",
+                "-gravity", "center", "-fill", "#38bdf8", "-pointsize", "64",
+                "-annotate", "+0-80", title,
+                "-fill", "#f8fafc", "-pointsize", "36",
+                "-annotate", "+0+60", hook,
+                str(img_out),
+            ],
+            check=False,
+        )
+        if img_out.exists():
+            print(f"Rendered {img_out}")
+    else:
+        print("Warning: ImageMagick ('magick') not found; skipping image render.")
+
+    vid_out = out_dir / "reel.mp4"
+    if shutil.which("ffmpeg"):
+        if args.bg and Path(args.bg).exists():
+            vf = (
+                "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
+                f"drawtext=text='{title}':fontcolor=white:fontsize=64:x=(w-text_w)/2:y=h*0.35,"
+                f"drawtext=text='{hook}':fontcolor=#38bdf8:fontsize=40:x=(w-text_w)/2:y=h*0.45"
+            )
+            cmd = ["ffmpeg", "-y", "-i", args.bg, "-t", "10", "-vf", vf, "-c:a", "copy", str(vid_out)]
+        else:
+            vf = (
+                f"drawtext=text='{title}':fontcolor=white:fontsize=64:x=(w-text_w)/2:y=h*0.40,"
+                f"drawtext=text='{hook}':fontcolor=#38bdf8:fontsize=40:x=(w-text_w)/2:y=h*0.50"
+            )
+            cmd = ["ffmpeg", "-y", "-f", "lavfi", "-i", "color=c=#0f172a:s=1080x1920:d=8", "-vf", vf, str(vid_out)]
+        subprocess.run(cmd, capture_output=True, check=False)
+        if vid_out.exists():
+            print(f"Rendered {vid_out}")
+    else:
+        print("Warning: ffmpeg not found; skipping video render.")
 
     return 0
 
