@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""Riri: 100% open-source, zero-cost AI Personal-Brand & Launch Engine."""
+
+import argparse
+import json
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+PLATFORMS = [
+    "hacker_news",
+    "x_threads",
+    "linkedin",
+    "instagram",
+    "youtube_shorts",
+    "devto_hashnode",
+]
+
+DEFAULT_PROFILE = {
+    "name": "Tech Founder",
+    "voice": "direct, builder-focused, concise, no fluff",
+    "niche": "developer tools, Linux, open-source, AI",
+}
+
+
+def load_profile(path: Path) -> dict:
+    if path.exists():
+        return json.loads(path.read_text(encoding="utf-8"))
+    return DEFAULT_PROFILE
+
+
+def call_ollama(prompt: str, model: str = "llama3.2") -> str | None:
+    url = "http://localhost:11434/api/generate"
+    payload = json.dumps({"model": model, "prompt": prompt, "stream": False}).encode("utf-8")
+    req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            return data.get("response", "").strip()
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError):
+        return None
+
+
+def fallback_draft(platform: str, title: str, summary: str, profile: dict) -> str:
+    voice = profile.get("voice", "direct")
+    if platform == "hacker_news":
+        return f"Show HN: {title} – {summary[:120]}\n\nBuilt this to solve a real workflow pain point. Zero-cost & open-source."
+    if platform == "x_threads":
+        return f"Just shipped {title}.\n\n{summary[:180]}\n\nOpen-source & free. Feedback welcome!"
+    if platform == "linkedin":
+        return f"I built {title} ({voice}).\n\nProblem & Solution:\n{summary[:300]}\n\nCheck it out on GitHub."
+    if platform == "instagram":
+        return f"{title} — built in public.\n\n{summary[:150]}\n\n#opensource #dev #techfounder"
+    if platform == "youtube_shorts":
+        return f"[HOOK - 0:03] Stop wasting time on this.\n[DEMO - 0:20] Here is {title}: {summary[:120]}\n[CTA - 0:05] Link in bio / GitHub."
+    return f"# {title}\n\n{summary}\n"
+
+
+def generate_for_platform(platform: str, title: str, source_text: str, profile: dict, model: str, use_ai: bool) -> str:
+    if use_ai:
+        prompt = (
+            f"You are Riri, an AI launch & content engine. "
+            f"Author voice: {profile.get('voice')}. Niche: {profile.get('niche')}.\n"
+            f"Write a high-hook, native post for [{platform}] about '{title}'.\n"
+            f"Source material:\n{source_text[:1500]}\n"
+        )
+        ai_out = call_ollama(prompt, model=model)
+        if ai_out:
+            return ai_out
+    return fallback_draft(platform, title, source_text.strip().splitlines()[0] if source_text.strip() else title, profile)
+
+
+def cmd_launch(args: argparse.Namespace) -> int:
+    source_path = Path(args.source)
+    if not source_path.exists():
+        print(f"Error: {source_path} not found.", file=sys.stderr)
+        return 1
+
+    source_text = source_path.read_text(encoding="utf-8", errors="ignore")
+    profile = load_profile(Path(args.profile))
+    out_dir = Path(args.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    for platform in PLATFORMS:
+        content = generate_for_platform(
+            platform=platform,
+            title=args.title,
+            source_text=source_text,
+            profile=profile,
+            model=args.model,
+            use_ai=not args.offline,
+        )
+        out_file = out_dir / f"{platform}.md"
+        out_file.write_text(content + "\n", encoding="utf-8")
+        print(f"Generated {out_file}")
+
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        prog="riri",
+        description="Riri: 100% open-source, zero-cost AI Personal-Brand & Launch Engine.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_launch = sub.add_parser("launch", help="Generate multi-platform launch content from a README or paper")
+    p_launch.add_argument("--title", required=True, help="Project or paper title")
+    p_launch.add_argument("--source", default="README.md", help="Path to README.md or notes")
+    p_launch.add_argument("--profile", default="profile.json", help="Path to personal voice profile JSON")
+    p_launch.add_argument("--out", default="output", help="Output directory for generated drafts")
+    p_launch.add_argument("--model", default="llama3.2", help="Local Ollama model name")
+    p_launch.add_argument("--offline", action="store_true", help="Use offline templates without calling Ollama")
+
+    args = parser.parse_args()
+    if args.command == "launch":
+        return cmd_launch(args)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
