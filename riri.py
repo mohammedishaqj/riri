@@ -118,31 +118,43 @@ def cmd_publish(args: argparse.Namespace) -> int:
         return 1
 
     import os
+    import subprocess
     webhook_url = os.environ.get("RIRI_WEBHOOK_URL", "").strip()
     devto_key = os.environ.get("DEVTO_API_KEY", "").strip()
+    editor = os.environ.get("EDITOR", "nano")
+
+    if not webhook_url and not devto_key:
+        print("No publishing credentials set. Set RIRI_WEBHOOK_URL (n8n/Make/Zapier) or DEVTO_API_KEY.")
+        return 1
 
     published = 0
-    if webhook_url:
-        for md_file in sorted(out_dir.glob("*.md")):
-            status, _ = post_json(webhook_url, {"platform": md_file.stem, "content": md_file.read_text(encoding="utf-8")})
+    for md_file in sorted(out_dir.glob("*.md")):
+        content = md_file.read_text(encoding="utf-8")
+        if not args.yes:
+            print(f"\n--- [{md_file.stem}] ---\n{content.strip()}\n")
+            choice = input("Approve? [y]es / [e]dit / [s]kip: ").strip().lower()
+            if choice == "e":
+                subprocess.run([editor, str(md_file)], check=False)
+                content = md_file.read_text(encoding="utf-8")
+            elif choice != "y":
+                print(f"Skipped {md_file.stem}.")
+                continue
+
+        if webhook_url:
+            status, _ = post_json(webhook_url, {"platform": md_file.stem, "content": content})
             print(f"[webhook] {md_file.stem}: HTTP {status}")
             published += 1
 
-    devto_file = out_dir / "devto_hashnode.md"
-    if devto_key and devto_file.exists():
-        text = devto_file.read_text(encoding="utf-8")
-        title = text.splitlines()[0].lstrip("# ").strip() or "New Project"
-        status, _ = post_json(
-            "https://dev.to/api/articles",
-            {"article": {"title": title, "body_markdown": text, "published": True}},
-            headers={"api-key": devto_key},
-        )
-        print(f"[dev.to] HTTP {status}")
-        published += 1
+        if devto_key and md_file.name == "devto_hashnode.md":
+            title = content.splitlines()[0].lstrip("# ").strip() or "New Project"
+            status, _ = post_json(
+                "https://dev.to/api/articles",
+                {"article": {"title": title, "body_markdown": content, "published": True}},
+                headers={"api-key": devto_key},
+            )
+            print(f"[dev.to] HTTP {status}")
+            published += 1
 
-    if published == 0:
-        print("No publishing credentials set. Set RIRI_WEBHOOK_URL (n8n/Make/Zapier) or DEVTO_API_KEY.")
-        return 1
     return 0
 
 
@@ -163,6 +175,7 @@ def main() -> int:
 
     p_pub = sub.add_parser("publish", help="Auto-publish generated drafts via webhook (n8n/Make) or API")
     p_pub.add_argument("--dir", default="output", help="Directory containing generated .md drafts")
+    p_pub.add_argument("--yes", "-y", action="store_true", help="Skip interactive approval prompt")
 
     args = parser.parse_args()
     if args.command == "launch":
@@ -192,31 +205,43 @@ def cmd_publish(args: argparse.Namespace) -> int:
         return 1
 
     import os
+    import subprocess
     webhook_url = os.environ.get("RIRI_WEBHOOK_URL", "").strip()
     devto_key = os.environ.get("DEVTO_API_KEY", "").strip()
+    editor = os.environ.get("EDITOR", "nano")
+
+    if not webhook_url and not devto_key:
+        print("No publishing credentials set. Set RIRI_WEBHOOK_URL (n8n/Make/Zapier) or DEVTO_API_KEY.")
+        return 1
 
     published = 0
-    if webhook_url:
-        for md_file in sorted(out_dir.glob("*.md")):
-            status, _ = post_json(webhook_url, {"platform": md_file.stem, "content": md_file.read_text(encoding="utf-8")})
+    for md_file in sorted(out_dir.glob("*.md")):
+        content = md_file.read_text(encoding="utf-8")
+        if not args.yes:
+            print(f"\n--- [{md_file.stem}] ---\n{content.strip()}\n")
+            choice = input("Approve? [y]es / [e]dit / [s]kip: ").strip().lower()
+            if choice == "e":
+                subprocess.run([editor, str(md_file)], check=False)
+                content = md_file.read_text(encoding="utf-8")
+            elif choice != "y":
+                print(f"Skipped {md_file.stem}.")
+                continue
+
+        if webhook_url:
+            status, _ = post_json(webhook_url, {"platform": md_file.stem, "content": content})
             print(f"[webhook] {md_file.stem}: HTTP {status}")
             published += 1
 
-    devto_file = out_dir / "devto_hashnode.md"
-    if devto_key and devto_file.exists():
-        text = devto_file.read_text(encoding="utf-8")
-        title = text.splitlines()[0].lstrip("# ").strip() or "New Project"
-        status, _ = post_json(
-            "https://dev.to/api/articles",
-            {"article": {"title": title, "body_markdown": text, "published": True}},
-            headers={"api-key": devto_key},
-        )
-        print(f"[dev.to] HTTP {status}")
-        published += 1
+        if devto_key and md_file.name == "devto_hashnode.md":
+            title = content.splitlines()[0].lstrip("# ").strip() or "New Project"
+            status, _ = post_json(
+                "https://dev.to/api/articles",
+                {"article": {"title": title, "body_markdown": content, "published": True}},
+                headers={"api-key": devto_key},
+            )
+            print(f"[dev.to] HTTP {status}")
+            published += 1
 
-    if published == 0:
-        print("No publishing credentials set. Set RIRI_WEBHOOK_URL (n8n/Make/Zapier) or DEVTO_API_KEY.")
-        return 1
     return 0
 
 
