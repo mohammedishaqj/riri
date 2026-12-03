@@ -98,6 +98,54 @@ def cmd_launch(args: argparse.Namespace) -> int:
     return 0
 
 
+def post_json(url: str, payload: dict, headers: dict[str, str] | None = None) -> tuple[int, str]:
+    req_headers = {"Content-Type": "application/json", **(headers or {})}
+    data = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(url, data=data, headers=req_headers, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            return resp.status, resp.read().decode("utf-8", errors="ignore")
+    except urllib.error.HTTPError as exc:
+        return exc.code, exc.read().decode("utf-8", errors="ignore")
+    except urllib.error.URLError as exc:
+        return 0, str(exc.reason)
+
+
+def cmd_publish(args: argparse.Namespace) -> int:
+    out_dir = Path(args.dir)
+    if not out_dir.exists():
+        print(f"Error: {out_dir} not found. Run 'riri launch' first.", file=sys.stderr)
+        return 1
+
+    import os
+    webhook_url = os.environ.get("RIRI_WEBHOOK_URL", "").strip()
+    devto_key = os.environ.get("DEVTO_API_KEY", "").strip()
+
+    published = 0
+    if webhook_url:
+        for md_file in sorted(out_dir.glob("*.md")):
+            status, _ = post_json(webhook_url, {"platform": md_file.stem, "content": md_file.read_text(encoding="utf-8")})
+            print(f"[webhook] {md_file.stem}: HTTP {status}")
+            published += 1
+
+    devto_file = out_dir / "devto_hashnode.md"
+    if devto_key and devto_file.exists():
+        text = devto_file.read_text(encoding="utf-8")
+        title = text.splitlines()[0].lstrip("# ").strip() or "New Project"
+        status, _ = post_json(
+            "https://dev.to/api/articles",
+            {"article": {"title": title, "body_markdown": text, "published": True}},
+            headers={"api-key": devto_key},
+        )
+        print(f"[dev.to] HTTP {status}")
+        published += 1
+
+    if published == 0:
+        print("No publishing credentials set. Set RIRI_WEBHOOK_URL (n8n/Make/Zapier) or DEVTO_API_KEY.")
+        return 1
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         prog="riri",
@@ -113,9 +161,62 @@ def main() -> int:
     p_launch.add_argument("--model", default="llama3.2", help="Local Ollama model name")
     p_launch.add_argument("--offline", action="store_true", help="Use offline templates without calling Ollama")
 
+    p_pub = sub.add_parser("publish", help="Auto-publish generated drafts via webhook (n8n/Make) or API")
+    p_pub.add_argument("--dir", default="output", help="Directory containing generated .md drafts")
+
     args = parser.parse_args()
     if args.command == "launch":
         return cmd_launch(args)
+    if args.command == "publish":
+        return cmd_publish(args)
+    return 0
+
+
+def post_json(url: str, payload: dict, headers: dict[str, str] | None = None) -> tuple[int, str]:
+    req_headers = {"Content-Type": "application/json", **(headers or {})}
+    data = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(url, data=data, headers=req_headers, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            return resp.status, resp.read().decode("utf-8", errors="ignore")
+    except urllib.error.HTTPError as exc:
+        return exc.code, exc.read().decode("utf-8", errors="ignore")
+    except urllib.error.URLError as exc:
+        return 0, str(exc.reason)
+
+
+def cmd_publish(args: argparse.Namespace) -> int:
+    out_dir = Path(args.dir)
+    if not out_dir.exists():
+        print(f"Error: {out_dir} not found. Run 'riri launch' first.", file=sys.stderr)
+        return 1
+
+    import os
+    webhook_url = os.environ.get("RIRI_WEBHOOK_URL", "").strip()
+    devto_key = os.environ.get("DEVTO_API_KEY", "").strip()
+
+    published = 0
+    if webhook_url:
+        for md_file in sorted(out_dir.glob("*.md")):
+            status, _ = post_json(webhook_url, {"platform": md_file.stem, "content": md_file.read_text(encoding="utf-8")})
+            print(f"[webhook] {md_file.stem}: HTTP {status}")
+            published += 1
+
+    devto_file = out_dir / "devto_hashnode.md"
+    if devto_key and devto_file.exists():
+        text = devto_file.read_text(encoding="utf-8")
+        title = text.splitlines()[0].lstrip("# ").strip() or "New Project"
+        status, _ = post_json(
+            "https://dev.to/api/articles",
+            {"article": {"title": title, "body_markdown": text, "published": True}},
+            headers={"api-key": devto_key},
+        )
+        print(f"[dev.to] HTTP {status}")
+        published += 1
+
+    if published == 0:
+        print("No publishing credentials set. Set RIRI_WEBHOOK_URL (n8n/Make/Zapier) or DEVTO_API_KEY.")
+        return 1
     return 0
 
 

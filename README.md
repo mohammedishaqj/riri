@@ -15,6 +15,10 @@ cd riri
 
 # Generate launch drafts (uses local Ollama if running, or offline templates)
 python3 riri.py launch --title "env-guard" --source README.md
+
+# Auto-publish drafts via n8n/Make/Zapier webhook or Dev.to API
+export RIRI_WEBHOOK_URL="https://your-n8n-webhook-url"
+python3 riri.py publish --dir output
 ```
 
 ## Run Tests
