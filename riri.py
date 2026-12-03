@@ -66,8 +66,9 @@ def fallback_draft(platform: str, title: str, summary: str, profile: dict) -> st
     return f"# {title}\n\n{summary}\n"
 
 
-def fetch_live_trends(limit: int = 5) -> list[str]:
+def fetch_live_trends(limit: int = 30) -> list[str]:
     trends: list[str] = []
+    # 1. Hacker News top stories
     try:
         with urllib.request.urlopen("https://hacker-news.firebaseio.com/v0/topstories.json", timeout=5) as resp:
             ids = json.loads(resp.read().decode("utf-8"))[:limit]
@@ -78,7 +79,26 @@ def fetch_live_trends(limit: int = 5) -> list[str]:
                     trends.append(item["title"])
     except (urllib.error.URLError, TimeoutError, json.JSONDecodeError):
         pass
-    return trends
+
+    # 2. Reddit r/programming & r/LocalLLaMA hot posts (if under limit)
+    for sub in ("programming", "LocalLLaMA"):
+        if len(trends) >= limit:
+            break
+        try:
+            req = urllib.request.Request(
+                f"https://www.reddit.com/r/{sub}/hot.json?limit=15",
+                headers={"User-Agent": "riri-cli/0.2"},
+            )
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            for post in data.get("data", {}).get("children", []):
+                title = post.get("data", {}).get("title")
+                if title and len(trends) < limit:
+                    trends.append(title)
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError):
+            pass
+
+    return trends[:limit]
 
 
 def generate_for_platform(
