@@ -98,6 +98,28 @@ def fetch_live_trends(limit: int = 30) -> list[str]:
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError):
             pass
 
+    # 3. Optional: agent-reach CLI if installed (pulls X/YouTube/web trends)
+    import shutil
+    import subprocess
+    if shutil.which("agent-reach") and len(trends) < limit:
+        for channel, query in (("youtube", "AI developer tools"), ("x", "open source AI")):
+            if len(trends) >= limit:
+                break
+            try:
+                res = subprocess.run(
+                    ["agent-reach", channel, "search", query],
+                    capture_output=True, text=True, timeout=10, check=False,
+                )
+                if res.returncode == 0 and res.stdout.strip():
+                    data = json.loads(res.stdout)
+                    items = data if isinstance(data, list) else data.get("results", [])
+                    for item in items[:5]:
+                        title = item.get("title") or item.get("text")
+                        if title and len(trends) < limit:
+                            trends.append(str(title)[:120])
+            except (OSError, TimeoutError, json.JSONDecodeError):
+                pass
+
     return trends[:limit]
 
 
