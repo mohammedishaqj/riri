@@ -17,6 +17,15 @@ PLATFORMS = [
     "devto_hashnode",
 ]
 
+PLATFORM_INSTRUCTIONS = {
+    "hacker_news": "Format as a 'Show HN' post: concise technical title, 2-sentence explanation of the problem & architecture, zero marketing hype, invite technical feedback.",
+    "x_threads": "Format for X/Threads: under 280 characters, punchy 1-line hook, 1-line solution, 2 hashtags max.",
+    "linkedin": "Format for LinkedIn: founder-style story (Hook -> Problem -> Solution -> Takeaway), short readable paragraphs, 3-5 hashtags.",
+    "instagram": "Format for Instagram: scroll-stopping first line for a Reel/carousel caption, short bullet points, 8-10 niche hashtags at the bottom.",
+    "youtube_shorts": "Format as a 30-second YouTube Shorts / Reel script with timestamps: [0:00-0:03 HOOK], [0:03-0:20 DEMO], [0:20-0:30 CTA].",
+    "devto_hashnode": "Format as a Dev.to / Hashnode markdown article with # Title, ## The Problem, ## The Solution, and ## Quick Start.",
+}
+
 DEFAULT_PROFILE = {
     "name": "Tech Founder",
     "voice": "direct, builder-focused, concise, no fluff",
@@ -83,11 +92,12 @@ def generate_for_platform(
 ) -> str:
     if use_ai:
         trend_ctx = f"\nCurrent trending tech topics: {', '.join(trends)}\n" if trends else ""
+        plat_guide = PLATFORM_INSTRUCTIONS.get(platform, "")
         prompt = (
             f"You are Riri, an AI launch & content engine. "
             f"Author voice: {profile.get('voice')}. Niche: {profile.get('niche')}.\n"
-            f"Write a high-hook, native post for [{platform}] about '{title}'."
-            f"{trend_ctx}"
+            f"Platform: {platform}. Rules: {plat_guide}\n"
+            f"Topic: '{title}'.{trend_ctx}\n"
             f"Source material:\n{source_text[:1500]}\n"
         )
         ai_out = call_ollama(prompt, model=model)
