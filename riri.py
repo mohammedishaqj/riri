@@ -180,6 +180,53 @@ def cmd_launch(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_consult(args: argparse.Namespace) -> int:
+    idea = args.idea or input("What is your idea, product, or topic? ").strip()
+    goal = args.goal or input("What is your goal? (e.g. GitHub stars, followers, leads): ").strip() or "engagement & growth"
+    audience = args.audience or input("Who is your target audience? (e.g. developers, founders): ").strip() or "tech builders & founders"
+
+    profile = load_profile(Path(args.profile))
+    trends = fetch_live_trends() if args.trends else []
+    out_dir = Path(args.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    strategy_prompt = (
+        f"You are Riri, a senior Social Media Consultancy Firm. "
+        f"Client voice: {profile.get('voice')}. Niche: {profile.get('niche')}.\n"
+        f"Idea: {idea}\nGoal: {goal}\nTarget Audience: {audience}\n"
+        f"Live Trends: {', '.join(trends[:10]) if trends else 'N/A'}\n"
+        "Give: 1) Best 3 platforms & why, 2) 3 high-converting hook angles, 3) Posting schedule."
+    )
+    strategy = call_ollama(strategy_prompt, model=args.model) if not args.offline else None
+    if not strategy:
+        strategy = (
+            f"# Riri Consultancy Strategy\n\n"
+            f"- **Idea:** {idea}\n- **Goal:** {goal}\n- **Audience:** {audience}\n\n"
+            f"## Top 3 Platforms\n1. **X / Threads** — fast hooks & developer reach\n"
+            f"2. **LinkedIn** — founder credibility & B2B leads\n"
+            f"3. **YouTube Shorts / Instagram Reels** — high-discovery video\n"
+        )
+    (out_dir / "strategy.md").write_text(strategy + "\n", encoding="utf-8")
+    print(f"Generated {out_dir / 'strategy.md'}")
+
+    source_text = f"Idea: {idea}\nGoal: {goal}\nAudience: {audience}"
+    for platform in PLATFORMS:
+        content = generate_for_platform(
+            platform=platform,
+            title=idea,
+            source_text=source_text,
+            profile=profile,
+            model=args.model,
+            use_ai=not args.offline,
+            trends=trends,
+        )
+        out_file = out_dir / f"{platform}.md"
+        out_file.write_text(content + "\n", encoding="utf-8")
+        print(f"Generated {out_file}")
+
+    return 0
+
+
 def post_json(url: str, payload: dict, headers: dict[str, str] | None = None) -> tuple[int, str]:
     req_headers = {"Content-Type": "application/json", **(headers or {})}
     data = json.dumps(payload).encode("utf-8")
@@ -190,7 +237,54 @@ def post_json(url: str, payload: dict, headers: dict[str, str] | None = None) ->
     except urllib.error.HTTPError as exc:
         return exc.code, exc.read().decode("utf-8", errors="ignore")
     except urllib.error.URLError as exc:
-        return 0, str(exc.reason)
+        return 0
+
+
+def cmd_consult(args: argparse.Namespace) -> int:
+    idea = args.idea or input("What is your idea, product, or topic? ").strip()
+    goal = args.goal or input("What is your goal? (e.g. GitHub stars, followers, leads): ").strip() or "engagement & growth"
+    audience = args.audience or input("Who is your target audience? (e.g. developers, founders): ").strip() or "tech builders & founders"
+
+    profile = load_profile(Path(args.profile))
+    trends = fetch_live_trends() if args.trends else []
+    out_dir = Path(args.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    strategy_prompt = (
+        f"You are Riri, a senior Social Media Consultancy Firm. "
+        f"Client voice: {profile.get('voice')}. Niche: {profile.get('niche')}.\n"
+        f"Idea: {idea}\nGoal: {goal}\nTarget Audience: {audience}\n"
+        f"Live Trends: {', '.join(trends[:10]) if trends else 'N/A'}\n"
+        "Give: 1) Best 3 platforms & why, 2) 3 high-converting hook angles, 3) Posting schedule."
+    )
+    strategy = call_ollama(strategy_prompt, model=args.model) if not args.offline else None
+    if not strategy:
+        strategy = (
+            f"# Riri Consultancy Strategy\n\n"
+            f"- **Idea:** {idea}\n- **Goal:** {goal}\n- **Audience:** {audience}\n\n"
+            f"## Top 3 Platforms\n1. **X / Threads** — fast hooks & developer reach\n"
+            f"2. **LinkedIn** — founder credibility & B2B leads\n"
+            f"3. **YouTube Shorts / Instagram Reels** — high-discovery video\n"
+        )
+    (out_dir / "strategy.md").write_text(strategy + "\n", encoding="utf-8")
+    print(f"Generated {out_dir / 'strategy.md'}")
+
+    source_text = f"Idea: {idea}\nGoal: {goal}\nAudience: {audience}"
+    for platform in PLATFORMS:
+        content = generate_for_platform(
+            platform=platform,
+            title=idea,
+            source_text=source_text,
+            profile=profile,
+            model=args.model,
+            use_ai=not args.offline,
+            trends=trends,
+        )
+        out_file = out_dir / f"{platform}.md"
+        out_file.write_text(content + "\n", encoding="utf-8")
+        print(f"Generated {out_file}")
+
+    return 0, str(exc.reason)
 
 
 def cmd_publish(args: argparse.Namespace) -> int:
@@ -236,6 +330,53 @@ def cmd_publish(args: argparse.Namespace) -> int:
             )
             print(f"[dev.to] HTTP {status}")
             published += 1
+
+    return 0
+
+
+def cmd_consult(args: argparse.Namespace) -> int:
+    idea = args.idea or input("What is your idea, product, or topic? ").strip()
+    goal = args.goal or input("What is your goal? (e.g. GitHub stars, followers, leads): ").strip() or "engagement & growth"
+    audience = args.audience or input("Who is your target audience? (e.g. developers, founders): ").strip() or "tech builders & founders"
+
+    profile = load_profile(Path(args.profile))
+    trends = fetch_live_trends() if args.trends else []
+    out_dir = Path(args.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    strategy_prompt = (
+        f"You are Riri, a senior Social Media Consultancy Firm. "
+        f"Client voice: {profile.get('voice')}. Niche: {profile.get('niche')}.\n"
+        f"Idea: {idea}\nGoal: {goal}\nTarget Audience: {audience}\n"
+        f"Live Trends: {', '.join(trends[:10]) if trends else 'N/A'}\n"
+        "Give: 1) Best 3 platforms & why, 2) 3 high-converting hook angles, 3) Posting schedule."
+    )
+    strategy = call_ollama(strategy_prompt, model=args.model) if not args.offline else None
+    if not strategy:
+        strategy = (
+            f"# Riri Consultancy Strategy\n\n"
+            f"- **Idea:** {idea}\n- **Goal:** {goal}\n- **Audience:** {audience}\n\n"
+            f"## Top 3 Platforms\n1. **X / Threads** — fast hooks & developer reach\n"
+            f"2. **LinkedIn** — founder credibility & B2B leads\n"
+            f"3. **YouTube Shorts / Instagram Reels** — high-discovery video\n"
+        )
+    (out_dir / "strategy.md").write_text(strategy + "\n", encoding="utf-8")
+    print(f"Generated {out_dir / 'strategy.md'}")
+
+    source_text = f"Idea: {idea}\nGoal: {goal}\nAudience: {audience}"
+    for platform in PLATFORMS:
+        content = generate_for_platform(
+            platform=platform,
+            title=idea,
+            source_text=source_text,
+            profile=profile,
+            model=args.model,
+            use_ai=not args.offline,
+            trends=trends,
+        )
+        out_file = out_dir / f"{platform}.md"
+        out_file.write_text(content + "\n", encoding="utf-8")
+        print(f"Generated {out_file}")
 
     return 0
 
@@ -260,11 +401,70 @@ def main() -> int:
     p_pub.add_argument("--dir", default="output", help="Directory containing generated .md drafts")
     p_pub.add_argument("--yes", "-y", action="store_true", help="Skip interactive approval prompt")
 
+    p_consult = sub.add_parser("consult", help="Interactive social media consultancy mode (idea -> strategy + posts)")
+    p_consult.add_argument("--idea", default="", help="Your idea, product, or topic")
+    p_consult.add_argument("--goal", default="", help="Goal (e.g. GitHub stars, leads, followers)")
+    p_consult.add_argument("--audience", default="", help="Target audience")
+    p_consult.add_argument("--profile", default="profile.json", help="Path to personal voice profile JSON")
+    p_consult.add_argument("--out", default="output", help="Output directory")
+    p_consult.add_argument("--model", default="llama3.2", help="Local Ollama model name")
+    p_consult.add_argument("--trends", action="store_true", help="Include live trends")
+    p_consult.add_argument("--offline", action="store_true", help="Use offline templates")
+
     args = parser.parse_args()
     if args.command == "launch":
         return cmd_launch(args)
     if args.command == "publish":
         return cmd_publish(args)
+    if args.command == "consult":
+        return cmd_consult(args)
+    return 0
+
+
+def cmd_consult(args: argparse.Namespace) -> int:
+    idea = args.idea or input("What is your idea, product, or topic? ").strip()
+    goal = args.goal or input("What is your goal? (e.g. GitHub stars, followers, leads): ").strip() or "engagement & growth"
+    audience = args.audience or input("Who is your target audience? (e.g. developers, founders): ").strip() or "tech builders & founders"
+
+    profile = load_profile(Path(args.profile))
+    trends = fetch_live_trends() if args.trends else []
+    out_dir = Path(args.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    strategy_prompt = (
+        f"You are Riri, a senior Social Media Consultancy Firm. "
+        f"Client voice: {profile.get('voice')}. Niche: {profile.get('niche')}.\n"
+        f"Idea: {idea}\nGoal: {goal}\nTarget Audience: {audience}\n"
+        f"Live Trends: {', '.join(trends[:10]) if trends else 'N/A'}\n"
+        "Give: 1) Best 3 platforms & why, 2) 3 high-converting hook angles, 3) Posting schedule."
+    )
+    strategy = call_ollama(strategy_prompt, model=args.model) if not args.offline else None
+    if not strategy:
+        strategy = (
+            f"# Riri Consultancy Strategy\n\n"
+            f"- **Idea:** {idea}\n- **Goal:** {goal}\n- **Audience:** {audience}\n\n"
+            f"## Top 3 Platforms\n1. **X / Threads** — fast hooks & developer reach\n"
+            f"2. **LinkedIn** — founder credibility & B2B leads\n"
+            f"3. **YouTube Shorts / Instagram Reels** — high-discovery video\n"
+        )
+    (out_dir / "strategy.md").write_text(strategy + "\n", encoding="utf-8")
+    print(f"Generated {out_dir / 'strategy.md'}")
+
+    source_text = f"Idea: {idea}\nGoal: {goal}\nAudience: {audience}"
+    for platform in PLATFORMS:
+        content = generate_for_platform(
+            platform=platform,
+            title=idea,
+            source_text=source_text,
+            profile=profile,
+            model=args.model,
+            use_ai=not args.offline,
+            trends=trends,
+        )
+        out_file = out_dir / f"{platform}.md"
+        out_file.write_text(content + "\n", encoding="utf-8")
+        print(f"Generated {out_file}")
+
     return 0
 
 
@@ -278,7 +478,54 @@ def post_json(url: str, payload: dict, headers: dict[str, str] | None = None) ->
     except urllib.error.HTTPError as exc:
         return exc.code, exc.read().decode("utf-8", errors="ignore")
     except urllib.error.URLError as exc:
-        return 0, str(exc.reason)
+        return 0
+
+
+def cmd_consult(args: argparse.Namespace) -> int:
+    idea = args.idea or input("What is your idea, product, or topic? ").strip()
+    goal = args.goal or input("What is your goal? (e.g. GitHub stars, followers, leads): ").strip() or "engagement & growth"
+    audience = args.audience or input("Who is your target audience? (e.g. developers, founders): ").strip() or "tech builders & founders"
+
+    profile = load_profile(Path(args.profile))
+    trends = fetch_live_trends() if args.trends else []
+    out_dir = Path(args.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    strategy_prompt = (
+        f"You are Riri, a senior Social Media Consultancy Firm. "
+        f"Client voice: {profile.get('voice')}. Niche: {profile.get('niche')}.\n"
+        f"Idea: {idea}\nGoal: {goal}\nTarget Audience: {audience}\n"
+        f"Live Trends: {', '.join(trends[:10]) if trends else 'N/A'}\n"
+        "Give: 1) Best 3 platforms & why, 2) 3 high-converting hook angles, 3) Posting schedule."
+    )
+    strategy = call_ollama(strategy_prompt, model=args.model) if not args.offline else None
+    if not strategy:
+        strategy = (
+            f"# Riri Consultancy Strategy\n\n"
+            f"- **Idea:** {idea}\n- **Goal:** {goal}\n- **Audience:** {audience}\n\n"
+            f"## Top 3 Platforms\n1. **X / Threads** — fast hooks & developer reach\n"
+            f"2. **LinkedIn** — founder credibility & B2B leads\n"
+            f"3. **YouTube Shorts / Instagram Reels** — high-discovery video\n"
+        )
+    (out_dir / "strategy.md").write_text(strategy + "\n", encoding="utf-8")
+    print(f"Generated {out_dir / 'strategy.md'}")
+
+    source_text = f"Idea: {idea}\nGoal: {goal}\nAudience: {audience}"
+    for platform in PLATFORMS:
+        content = generate_for_platform(
+            platform=platform,
+            title=idea,
+            source_text=source_text,
+            profile=profile,
+            model=args.model,
+            use_ai=not args.offline,
+            trends=trends,
+        )
+        out_file = out_dir / f"{platform}.md"
+        out_file.write_text(content + "\n", encoding="utf-8")
+        print(f"Generated {out_file}")
+
+    return 0, str(exc.reason)
 
 
 def cmd_publish(args: argparse.Namespace) -> int:
@@ -324,6 +571,53 @@ def cmd_publish(args: argparse.Namespace) -> int:
             )
             print(f"[dev.to] HTTP {status}")
             published += 1
+
+    return 0
+
+
+def cmd_consult(args: argparse.Namespace) -> int:
+    idea = args.idea or input("What is your idea, product, or topic? ").strip()
+    goal = args.goal or input("What is your goal? (e.g. GitHub stars, followers, leads): ").strip() or "engagement & growth"
+    audience = args.audience or input("Who is your target audience? (e.g. developers, founders): ").strip() or "tech builders & founders"
+
+    profile = load_profile(Path(args.profile))
+    trends = fetch_live_trends() if args.trends else []
+    out_dir = Path(args.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    strategy_prompt = (
+        f"You are Riri, a senior Social Media Consultancy Firm. "
+        f"Client voice: {profile.get('voice')}. Niche: {profile.get('niche')}.\n"
+        f"Idea: {idea}\nGoal: {goal}\nTarget Audience: {audience}\n"
+        f"Live Trends: {', '.join(trends[:10]) if trends else 'N/A'}\n"
+        "Give: 1) Best 3 platforms & why, 2) 3 high-converting hook angles, 3) Posting schedule."
+    )
+    strategy = call_ollama(strategy_prompt, model=args.model) if not args.offline else None
+    if not strategy:
+        strategy = (
+            f"# Riri Consultancy Strategy\n\n"
+            f"- **Idea:** {idea}\n- **Goal:** {goal}\n- **Audience:** {audience}\n\n"
+            f"## Top 3 Platforms\n1. **X / Threads** — fast hooks & developer reach\n"
+            f"2. **LinkedIn** — founder credibility & B2B leads\n"
+            f"3. **YouTube Shorts / Instagram Reels** — high-discovery video\n"
+        )
+    (out_dir / "strategy.md").write_text(strategy + "\n", encoding="utf-8")
+    print(f"Generated {out_dir / 'strategy.md'}")
+
+    source_text = f"Idea: {idea}\nGoal: {goal}\nAudience: {audience}"
+    for platform in PLATFORMS:
+        content = generate_for_platform(
+            platform=platform,
+            title=idea,
+            source_text=source_text,
+            profile=profile,
+            model=args.model,
+            use_ai=not args.offline,
+            trends=trends,
+        )
+        out_file = out_dir / f"{platform}.md"
+        out_file.write_text(content + "\n", encoding="utf-8")
+        print(f"Generated {out_file}")
 
     return 0
 
