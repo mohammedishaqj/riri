@@ -57,12 +57,37 @@ def fallback_draft(platform: str, title: str, summary: str, profile: dict) -> st
     return f"# {title}\n\n{summary}\n"
 
 
-def generate_for_platform(platform: str, title: str, source_text: str, profile: dict, model: str, use_ai: bool) -> str:
+def fetch_live_trends(limit: int = 5) -> list[str]:
+    trends: list[str] = []
+    try:
+        with urllib.request.urlopen("https://hacker-news.firebaseio.com/v0/topstories.json", timeout=5) as resp:
+            ids = json.loads(resp.read().decode("utf-8"))[:limit]
+        for item_id in ids:
+            with urllib.request.urlopen(f"https://hacker-news.firebaseio.com/v0/item/{item_id}.json", timeout=5) as r:
+                item = json.loads(r.read().decode("utf-8"))
+                if item and item.get("title"):
+                    trends.append(item["title"])
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError):
+        pass
+    return trends
+
+
+def generate_for_platform(
+    platform: str,
+    title: str,
+    source_text: str,
+    profile: dict,
+    model: str,
+    use_ai: bool,
+    trends: list[str] | None = None,
+) -> str:
     if use_ai:
+        trend_ctx = f"\nCurrent trending tech topics: {', '.join(trends)}\n" if trends else ""
         prompt = (
             f"You are Riri, an AI launch & content engine. "
             f"Author voice: {profile.get('voice')}. Niche: {profile.get('niche')}.\n"
-            f"Write a high-hook, native post for [{platform}] about '{title}'.\n"
+            f"Write a high-hook, native post for [{platform}] about '{title}'."
+            f"{trend_ctx}"
             f"Source material:\n{source_text[:1500]}\n"
         )
         ai_out = call_ollama(prompt, model=model)
@@ -82,6 +107,10 @@ def cmd_launch(args: argparse.Namespace) -> int:
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
 
+    trends = fetch_live_trends() if getattr(args, "trends", False) else []
+    if trends:
+        print(f"Loaded {len(trends)} live trends from Hacker News.")
+
     for platform in PLATFORMS:
         content = generate_for_platform(
             platform=platform,
@@ -90,6 +119,7 @@ def cmd_launch(args: argparse.Namespace) -> int:
             profile=profile,
             model=args.model,
             use_ai=not args.offline,
+            trends=trends,
         )
         out_file = out_dir / f"{platform}.md"
         out_file.write_text(content + "\n", encoding="utf-8")
@@ -172,6 +202,7 @@ def main() -> int:
     p_launch.add_argument("--out", default="output", help="Output directory for generated drafts")
     p_launch.add_argument("--model", default="llama3.2", help="Local Ollama model name")
     p_launch.add_argument("--offline", action="store_true", help="Use offline templates without calling Ollama")
+    p_launch.add_argument("--trends", action="store_true", help="Fetch live Hacker News trends for hooks & hashtags")
 
     p_pub = sub.add_parser("publish", help="Auto-publish generated drafts via webhook (n8n/Make) or API")
     p_pub.add_argument("--dir", default="output", help="Directory containing generated .md drafts")
