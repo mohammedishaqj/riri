@@ -180,6 +180,51 @@ def cmd_launch(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_schedule(args: argparse.Namespace) -> int:
+    import os
+    import time
+
+    queue_file = Path(args.queue)
+    if args.add:
+        out_dir = Path(args.dir)
+        if not out_dir.exists():
+            print(f"Error: {out_dir} not found.", file=sys.stderr)
+            return 1
+        queue = json.loads(queue_file.read_text(encoding="utf-8")) if queue_file.exists() else []
+        now = time.time()
+        for idx, md_file in enumerate(sorted(out_dir.glob("*.md"))):
+            queue.append({
+                "platform": md_file.stem,
+                "content": md_file.read_text(encoding="utf-8"),
+                "publish_at": now + idx * args.interval_hours * 3600,
+                "status": "pending",
+            })
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        print(f"Queued {len(queue)} posts in {queue_file} (every {args.interval_hours}h).")
+        return 0
+
+    if args.run:
+        if not queue_file.exists():
+            print("Queue is empty.")
+            return 0
+        webhook_url = os.environ.get("RIRI_WEBHOOK_URL", "").strip()
+        queue = json.loads(queue_file.read_text(encoding="utf-8"))
+        now = time.time()
+        for item in queue:
+            if item["status"] == "pending" and item["publish_at"] <= now:
+                if webhook_url:
+                    status, _ = post_json(webhook_url, {"platform": item["platform"], "content": item["content"]})
+                    print(f"[scheduled] {item['platform']}: HTTP {status}")
+                    item["status"] = "published"
+                else:
+                    print(f"[dry-run] {item['platform']} is due (set RIRI_WEBHOOK_URL to publish).")
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        return 0
+
+    print("Use --add to queue posts or --run to publish due posts.")
+    return 0
+
+
 def cmd_render(args: argparse.Namespace) -> int:
     import shutil
     import subprocess
@@ -228,6 +273,51 @@ def cmd_render(args: argparse.Namespace) -> int:
     else:
         print("Warning: ffmpeg not found; skipping video render.")
 
+    return 0
+
+
+def cmd_schedule(args: argparse.Namespace) -> int:
+    import os
+    import time
+
+    queue_file = Path(args.queue)
+    if args.add:
+        out_dir = Path(args.dir)
+        if not out_dir.exists():
+            print(f"Error: {out_dir} not found.", file=sys.stderr)
+            return 1
+        queue = json.loads(queue_file.read_text(encoding="utf-8")) if queue_file.exists() else []
+        now = time.time()
+        for idx, md_file in enumerate(sorted(out_dir.glob("*.md"))):
+            queue.append({
+                "platform": md_file.stem,
+                "content": md_file.read_text(encoding="utf-8"),
+                "publish_at": now + idx * args.interval_hours * 3600,
+                "status": "pending",
+            })
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        print(f"Queued {len(queue)} posts in {queue_file} (every {args.interval_hours}h).")
+        return 0
+
+    if args.run:
+        if not queue_file.exists():
+            print("Queue is empty.")
+            return 0
+        webhook_url = os.environ.get("RIRI_WEBHOOK_URL", "").strip()
+        queue = json.loads(queue_file.read_text(encoding="utf-8"))
+        now = time.time()
+        for item in queue:
+            if item["status"] == "pending" and item["publish_at"] <= now:
+                if webhook_url:
+                    status, _ = post_json(webhook_url, {"platform": item["platform"], "content": item["content"]})
+                    print(f"[scheduled] {item['platform']}: HTTP {status}")
+                    item["status"] = "published"
+                else:
+                    print(f"[dry-run] {item['platform']} is due (set RIRI_WEBHOOK_URL to publish).")
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        return 0
+
+    print("Use --add to queue posts or --run to publish due posts.")
     return 0
 
 
@@ -278,6 +368,51 @@ def cmd_consult(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_schedule(args: argparse.Namespace) -> int:
+    import os
+    import time
+
+    queue_file = Path(args.queue)
+    if args.add:
+        out_dir = Path(args.dir)
+        if not out_dir.exists():
+            print(f"Error: {out_dir} not found.", file=sys.stderr)
+            return 1
+        queue = json.loads(queue_file.read_text(encoding="utf-8")) if queue_file.exists() else []
+        now = time.time()
+        for idx, md_file in enumerate(sorted(out_dir.glob("*.md"))):
+            queue.append({
+                "platform": md_file.stem,
+                "content": md_file.read_text(encoding="utf-8"),
+                "publish_at": now + idx * args.interval_hours * 3600,
+                "status": "pending",
+            })
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        print(f"Queued {len(queue)} posts in {queue_file} (every {args.interval_hours}h).")
+        return 0
+
+    if args.run:
+        if not queue_file.exists():
+            print("Queue is empty.")
+            return 0
+        webhook_url = os.environ.get("RIRI_WEBHOOK_URL", "").strip()
+        queue = json.loads(queue_file.read_text(encoding="utf-8"))
+        now = time.time()
+        for item in queue:
+            if item["status"] == "pending" and item["publish_at"] <= now:
+                if webhook_url:
+                    status, _ = post_json(webhook_url, {"platform": item["platform"], "content": item["content"]})
+                    print(f"[scheduled] {item['platform']}: HTTP {status}")
+                    item["status"] = "published"
+                else:
+                    print(f"[dry-run] {item['platform']} is due (set RIRI_WEBHOOK_URL to publish).")
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        return 0
+
+    print("Use --add to queue posts or --run to publish due posts.")
+    return 0
+
+
 def cmd_render(args: argparse.Namespace) -> int:
     import shutil
     import subprocess
@@ -326,6 +461,51 @@ def cmd_render(args: argparse.Namespace) -> int:
     else:
         print("Warning: ffmpeg not found; skipping video render.")
 
+    return 0
+
+
+def cmd_schedule(args: argparse.Namespace) -> int:
+    import os
+    import time
+
+    queue_file = Path(args.queue)
+    if args.add:
+        out_dir = Path(args.dir)
+        if not out_dir.exists():
+            print(f"Error: {out_dir} not found.", file=sys.stderr)
+            return 1
+        queue = json.loads(queue_file.read_text(encoding="utf-8")) if queue_file.exists() else []
+        now = time.time()
+        for idx, md_file in enumerate(sorted(out_dir.glob("*.md"))):
+            queue.append({
+                "platform": md_file.stem,
+                "content": md_file.read_text(encoding="utf-8"),
+                "publish_at": now + idx * args.interval_hours * 3600,
+                "status": "pending",
+            })
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        print(f"Queued {len(queue)} posts in {queue_file} (every {args.interval_hours}h).")
+        return 0
+
+    if args.run:
+        if not queue_file.exists():
+            print("Queue is empty.")
+            return 0
+        webhook_url = os.environ.get("RIRI_WEBHOOK_URL", "").strip()
+        queue = json.loads(queue_file.read_text(encoding="utf-8"))
+        now = time.time()
+        for item in queue:
+            if item["status"] == "pending" and item["publish_at"] <= now:
+                if webhook_url:
+                    status, _ = post_json(webhook_url, {"platform": item["platform"], "content": item["content"]})
+                    print(f"[scheduled] {item['platform']}: HTTP {status}")
+                    item["status"] = "published"
+                else:
+                    print(f"[dry-run] {item['platform']} is due (set RIRI_WEBHOOK_URL to publish).")
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        return 0
+
+    print("Use --add to queue posts or --run to publish due posts.")
     return 0
 
 
@@ -342,6 +522,51 @@ def post_json(url: str, payload: dict, headers: dict[str, str] | None = None) ->
         return 0
 
 
+def cmd_schedule(args: argparse.Namespace) -> int:
+    import os
+    import time
+
+    queue_file = Path(args.queue)
+    if args.add:
+        out_dir = Path(args.dir)
+        if not out_dir.exists():
+            print(f"Error: {out_dir} not found.", file=sys.stderr)
+            return 1
+        queue = json.loads(queue_file.read_text(encoding="utf-8")) if queue_file.exists() else []
+        now = time.time()
+        for idx, md_file in enumerate(sorted(out_dir.glob("*.md"))):
+            queue.append({
+                "platform": md_file.stem,
+                "content": md_file.read_text(encoding="utf-8"),
+                "publish_at": now + idx * args.interval_hours * 3600,
+                "status": "pending",
+            })
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        print(f"Queued {len(queue)} posts in {queue_file} (every {args.interval_hours}h).")
+        return 0
+
+    if args.run:
+        if not queue_file.exists():
+            print("Queue is empty.")
+            return 0
+        webhook_url = os.environ.get("RIRI_WEBHOOK_URL", "").strip()
+        queue = json.loads(queue_file.read_text(encoding="utf-8"))
+        now = time.time()
+        for item in queue:
+            if item["status"] == "pending" and item["publish_at"] <= now:
+                if webhook_url:
+                    status, _ = post_json(webhook_url, {"platform": item["platform"], "content": item["content"]})
+                    print(f"[scheduled] {item['platform']}: HTTP {status}")
+                    item["status"] = "published"
+                else:
+                    print(f"[dry-run] {item['platform']} is due (set RIRI_WEBHOOK_URL to publish).")
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        return 0
+
+    print("Use --add to queue posts or --run to publish due posts.")
+    return 0
+
+
 def cmd_render(args: argparse.Namespace) -> int:
     import shutil
     import subprocess
@@ -390,6 +615,51 @@ def cmd_render(args: argparse.Namespace) -> int:
     else:
         print("Warning: ffmpeg not found; skipping video render.")
 
+    return 0
+
+
+def cmd_schedule(args: argparse.Namespace) -> int:
+    import os
+    import time
+
+    queue_file = Path(args.queue)
+    if args.add:
+        out_dir = Path(args.dir)
+        if not out_dir.exists():
+            print(f"Error: {out_dir} not found.", file=sys.stderr)
+            return 1
+        queue = json.loads(queue_file.read_text(encoding="utf-8")) if queue_file.exists() else []
+        now = time.time()
+        for idx, md_file in enumerate(sorted(out_dir.glob("*.md"))):
+            queue.append({
+                "platform": md_file.stem,
+                "content": md_file.read_text(encoding="utf-8"),
+                "publish_at": now + idx * args.interval_hours * 3600,
+                "status": "pending",
+            })
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        print(f"Queued {len(queue)} posts in {queue_file} (every {args.interval_hours}h).")
+        return 0
+
+    if args.run:
+        if not queue_file.exists():
+            print("Queue is empty.")
+            return 0
+        webhook_url = os.environ.get("RIRI_WEBHOOK_URL", "").strip()
+        queue = json.loads(queue_file.read_text(encoding="utf-8"))
+        now = time.time()
+        for item in queue:
+            if item["status"] == "pending" and item["publish_at"] <= now:
+                if webhook_url:
+                    status, _ = post_json(webhook_url, {"platform": item["platform"], "content": item["content"]})
+                    print(f"[scheduled] {item['platform']}: HTTP {status}")
+                    item["status"] = "published"
+                else:
+                    print(f"[dry-run] {item['platform']} is due (set RIRI_WEBHOOK_URL to publish).")
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        return 0
+
+    print("Use --add to queue posts or --run to publish due posts.")
     return 0
 
 
@@ -440,6 +710,51 @@ def cmd_consult(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_schedule(args: argparse.Namespace) -> int:
+    import os
+    import time
+
+    queue_file = Path(args.queue)
+    if args.add:
+        out_dir = Path(args.dir)
+        if not out_dir.exists():
+            print(f"Error: {out_dir} not found.", file=sys.stderr)
+            return 1
+        queue = json.loads(queue_file.read_text(encoding="utf-8")) if queue_file.exists() else []
+        now = time.time()
+        for idx, md_file in enumerate(sorted(out_dir.glob("*.md"))):
+            queue.append({
+                "platform": md_file.stem,
+                "content": md_file.read_text(encoding="utf-8"),
+                "publish_at": now + idx * args.interval_hours * 3600,
+                "status": "pending",
+            })
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        print(f"Queued {len(queue)} posts in {queue_file} (every {args.interval_hours}h).")
+        return 0
+
+    if args.run:
+        if not queue_file.exists():
+            print("Queue is empty.")
+            return 0
+        webhook_url = os.environ.get("RIRI_WEBHOOK_URL", "").strip()
+        queue = json.loads(queue_file.read_text(encoding="utf-8"))
+        now = time.time()
+        for item in queue:
+            if item["status"] == "pending" and item["publish_at"] <= now:
+                if webhook_url:
+                    status, _ = post_json(webhook_url, {"platform": item["platform"], "content": item["content"]})
+                    print(f"[scheduled] {item['platform']}: HTTP {status}")
+                    item["status"] = "published"
+                else:
+                    print(f"[dry-run] {item['platform']} is due (set RIRI_WEBHOOK_URL to publish).")
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        return 0
+
+    print("Use --add to queue posts or --run to publish due posts.")
+    return 0
+
+
 def cmd_render(args: argparse.Namespace) -> int:
     import shutil
     import subprocess
@@ -488,6 +803,51 @@ def cmd_render(args: argparse.Namespace) -> int:
     else:
         print("Warning: ffmpeg not found; skipping video render.")
 
+    return 0
+
+
+def cmd_schedule(args: argparse.Namespace) -> int:
+    import os
+    import time
+
+    queue_file = Path(args.queue)
+    if args.add:
+        out_dir = Path(args.dir)
+        if not out_dir.exists():
+            print(f"Error: {out_dir} not found.", file=sys.stderr)
+            return 1
+        queue = json.loads(queue_file.read_text(encoding="utf-8")) if queue_file.exists() else []
+        now = time.time()
+        for idx, md_file in enumerate(sorted(out_dir.glob("*.md"))):
+            queue.append({
+                "platform": md_file.stem,
+                "content": md_file.read_text(encoding="utf-8"),
+                "publish_at": now + idx * args.interval_hours * 3600,
+                "status": "pending",
+            })
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        print(f"Queued {len(queue)} posts in {queue_file} (every {args.interval_hours}h).")
+        return 0
+
+    if args.run:
+        if not queue_file.exists():
+            print("Queue is empty.")
+            return 0
+        webhook_url = os.environ.get("RIRI_WEBHOOK_URL", "").strip()
+        queue = json.loads(queue_file.read_text(encoding="utf-8"))
+        now = time.time()
+        for item in queue:
+            if item["status"] == "pending" and item["publish_at"] <= now:
+                if webhook_url:
+                    status, _ = post_json(webhook_url, {"platform": item["platform"], "content": item["content"]})
+                    print(f"[scheduled] {item['platform']}: HTTP {status}")
+                    item["status"] = "published"
+                else:
+                    print(f"[dry-run] {item['platform']} is due (set RIRI_WEBHOOK_URL to publish).")
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        return 0
+
+    print("Use --add to queue posts or --run to publish due posts.")
     return 0, str(exc.reason)
 
 
@@ -538,6 +898,51 @@ def cmd_publish(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_schedule(args: argparse.Namespace) -> int:
+    import os
+    import time
+
+    queue_file = Path(args.queue)
+    if args.add:
+        out_dir = Path(args.dir)
+        if not out_dir.exists():
+            print(f"Error: {out_dir} not found.", file=sys.stderr)
+            return 1
+        queue = json.loads(queue_file.read_text(encoding="utf-8")) if queue_file.exists() else []
+        now = time.time()
+        for idx, md_file in enumerate(sorted(out_dir.glob("*.md"))):
+            queue.append({
+                "platform": md_file.stem,
+                "content": md_file.read_text(encoding="utf-8"),
+                "publish_at": now + idx * args.interval_hours * 3600,
+                "status": "pending",
+            })
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        print(f"Queued {len(queue)} posts in {queue_file} (every {args.interval_hours}h).")
+        return 0
+
+    if args.run:
+        if not queue_file.exists():
+            print("Queue is empty.")
+            return 0
+        webhook_url = os.environ.get("RIRI_WEBHOOK_URL", "").strip()
+        queue = json.loads(queue_file.read_text(encoding="utf-8"))
+        now = time.time()
+        for item in queue:
+            if item["status"] == "pending" and item["publish_at"] <= now:
+                if webhook_url:
+                    status, _ = post_json(webhook_url, {"platform": item["platform"], "content": item["content"]})
+                    print(f"[scheduled] {item['platform']}: HTTP {status}")
+                    item["status"] = "published"
+                else:
+                    print(f"[dry-run] {item['platform']} is due (set RIRI_WEBHOOK_URL to publish).")
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        return 0
+
+    print("Use --add to queue posts or --run to publish due posts.")
+    return 0
+
+
 def cmd_render(args: argparse.Namespace) -> int:
     import shutil
     import subprocess
@@ -586,6 +991,51 @@ def cmd_render(args: argparse.Namespace) -> int:
     else:
         print("Warning: ffmpeg not found; skipping video render.")
 
+    return 0
+
+
+def cmd_schedule(args: argparse.Namespace) -> int:
+    import os
+    import time
+
+    queue_file = Path(args.queue)
+    if args.add:
+        out_dir = Path(args.dir)
+        if not out_dir.exists():
+            print(f"Error: {out_dir} not found.", file=sys.stderr)
+            return 1
+        queue = json.loads(queue_file.read_text(encoding="utf-8")) if queue_file.exists() else []
+        now = time.time()
+        for idx, md_file in enumerate(sorted(out_dir.glob("*.md"))):
+            queue.append({
+                "platform": md_file.stem,
+                "content": md_file.read_text(encoding="utf-8"),
+                "publish_at": now + idx * args.interval_hours * 3600,
+                "status": "pending",
+            })
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        print(f"Queued {len(queue)} posts in {queue_file} (every {args.interval_hours}h).")
+        return 0
+
+    if args.run:
+        if not queue_file.exists():
+            print("Queue is empty.")
+            return 0
+        webhook_url = os.environ.get("RIRI_WEBHOOK_URL", "").strip()
+        queue = json.loads(queue_file.read_text(encoding="utf-8"))
+        now = time.time()
+        for item in queue:
+            if item["status"] == "pending" and item["publish_at"] <= now:
+                if webhook_url:
+                    status, _ = post_json(webhook_url, {"platform": item["platform"], "content": item["content"]})
+                    print(f"[scheduled] {item['platform']}: HTTP {status}")
+                    item["status"] = "published"
+                else:
+                    print(f"[dry-run] {item['platform']} is due (set RIRI_WEBHOOK_URL to publish).")
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        return 0
+
+    print("Use --add to queue posts or --run to publish due posts.")
     return 0
 
 
@@ -636,6 +1086,51 @@ def cmd_consult(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_schedule(args: argparse.Namespace) -> int:
+    import os
+    import time
+
+    queue_file = Path(args.queue)
+    if args.add:
+        out_dir = Path(args.dir)
+        if not out_dir.exists():
+            print(f"Error: {out_dir} not found.", file=sys.stderr)
+            return 1
+        queue = json.loads(queue_file.read_text(encoding="utf-8")) if queue_file.exists() else []
+        now = time.time()
+        for idx, md_file in enumerate(sorted(out_dir.glob("*.md"))):
+            queue.append({
+                "platform": md_file.stem,
+                "content": md_file.read_text(encoding="utf-8"),
+                "publish_at": now + idx * args.interval_hours * 3600,
+                "status": "pending",
+            })
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        print(f"Queued {len(queue)} posts in {queue_file} (every {args.interval_hours}h).")
+        return 0
+
+    if args.run:
+        if not queue_file.exists():
+            print("Queue is empty.")
+            return 0
+        webhook_url = os.environ.get("RIRI_WEBHOOK_URL", "").strip()
+        queue = json.loads(queue_file.read_text(encoding="utf-8"))
+        now = time.time()
+        for item in queue:
+            if item["status"] == "pending" and item["publish_at"] <= now:
+                if webhook_url:
+                    status, _ = post_json(webhook_url, {"platform": item["platform"], "content": item["content"]})
+                    print(f"[scheduled] {item['platform']}: HTTP {status}")
+                    item["status"] = "published"
+                else:
+                    print(f"[dry-run] {item['platform']} is due (set RIRI_WEBHOOK_URL to publish).")
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        return 0
+
+    print("Use --add to queue posts or --run to publish due posts.")
+    return 0
+
+
 def cmd_render(args: argparse.Namespace) -> int:
     import shutil
     import subprocess
@@ -684,6 +1179,51 @@ def cmd_render(args: argparse.Namespace) -> int:
     else:
         print("Warning: ffmpeg not found; skipping video render.")
 
+    return 0
+
+
+def cmd_schedule(args: argparse.Namespace) -> int:
+    import os
+    import time
+
+    queue_file = Path(args.queue)
+    if args.add:
+        out_dir = Path(args.dir)
+        if not out_dir.exists():
+            print(f"Error: {out_dir} not found.", file=sys.stderr)
+            return 1
+        queue = json.loads(queue_file.read_text(encoding="utf-8")) if queue_file.exists() else []
+        now = time.time()
+        for idx, md_file in enumerate(sorted(out_dir.glob("*.md"))):
+            queue.append({
+                "platform": md_file.stem,
+                "content": md_file.read_text(encoding="utf-8"),
+                "publish_at": now + idx * args.interval_hours * 3600,
+                "status": "pending",
+            })
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        print(f"Queued {len(queue)} posts in {queue_file} (every {args.interval_hours}h).")
+        return 0
+
+    if args.run:
+        if not queue_file.exists():
+            print("Queue is empty.")
+            return 0
+        webhook_url = os.environ.get("RIRI_WEBHOOK_URL", "").strip()
+        queue = json.loads(queue_file.read_text(encoding="utf-8"))
+        now = time.time()
+        for item in queue:
+            if item["status"] == "pending" and item["publish_at"] <= now:
+                if webhook_url:
+                    status, _ = post_json(webhook_url, {"platform": item["platform"], "content": item["content"]})
+                    print(f"[scheduled] {item['platform']}: HTTP {status}")
+                    item["status"] = "published"
+                else:
+                    print(f"[dry-run] {item['platform']} is due (set RIRI_WEBHOOK_URL to publish).")
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        return 0
+
+    print("Use --add to queue posts or --run to publish due posts.")
     return 0
 
 
@@ -723,6 +1263,13 @@ def main() -> int:
     p_render.add_argument("--bg", default="", help="Optional background .mp4 video path")
     p_render.add_argument("--out", default="output", help="Output directory")
 
+    p_sched = sub.add_parser("schedule", help="Queue posts and auto-publish on schedule")
+    p_sched.add_argument("--add", action="store_true", help="Add output/*.md drafts to schedule queue")
+    p_sched.add_argument("--run", action="store_true", help="Publish all due posts in queue")
+    p_sched.add_argument("--dir", default="output", help="Directory containing .md drafts")
+    p_sched.add_argument("--queue", default="queue.json", help="Schedule queue JSON file")
+    p_sched.add_argument("--interval-hours", type=float, default=4.0, help="Hours between queued posts")
+
     args = parser.parse_args()
     if args.command == "launch":
         return cmd_launch(args)
@@ -732,6 +1279,53 @@ def main() -> int:
         return cmd_consult(args)
     if args.command == "render":
         return cmd_render(args)
+    if args.command == "schedule":
+        return cmd_schedule(args)
+    return 0
+
+
+def cmd_schedule(args: argparse.Namespace) -> int:
+    import os
+    import time
+
+    queue_file = Path(args.queue)
+    if args.add:
+        out_dir = Path(args.dir)
+        if not out_dir.exists():
+            print(f"Error: {out_dir} not found.", file=sys.stderr)
+            return 1
+        queue = json.loads(queue_file.read_text(encoding="utf-8")) if queue_file.exists() else []
+        now = time.time()
+        for idx, md_file in enumerate(sorted(out_dir.glob("*.md"))):
+            queue.append({
+                "platform": md_file.stem,
+                "content": md_file.read_text(encoding="utf-8"),
+                "publish_at": now + idx * args.interval_hours * 3600,
+                "status": "pending",
+            })
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        print(f"Queued {len(queue)} posts in {queue_file} (every {args.interval_hours}h).")
+        return 0
+
+    if args.run:
+        if not queue_file.exists():
+            print("Queue is empty.")
+            return 0
+        webhook_url = os.environ.get("RIRI_WEBHOOK_URL", "").strip()
+        queue = json.loads(queue_file.read_text(encoding="utf-8"))
+        now = time.time()
+        for item in queue:
+            if item["status"] == "pending" and item["publish_at"] <= now:
+                if webhook_url:
+                    status, _ = post_json(webhook_url, {"platform": item["platform"], "content": item["content"]})
+                    print(f"[scheduled] {item['platform']}: HTTP {status}")
+                    item["status"] = "published"
+                else:
+                    print(f"[dry-run] {item['platform']} is due (set RIRI_WEBHOOK_URL to publish).")
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        return 0
+
+    print("Use --add to queue posts or --run to publish due posts.")
     return 0
 
 
@@ -783,6 +1377,51 @@ def cmd_render(args: argparse.Namespace) -> int:
     else:
         print("Warning: ffmpeg not found; skipping video render.")
 
+    return 0
+
+
+def cmd_schedule(args: argparse.Namespace) -> int:
+    import os
+    import time
+
+    queue_file = Path(args.queue)
+    if args.add:
+        out_dir = Path(args.dir)
+        if not out_dir.exists():
+            print(f"Error: {out_dir} not found.", file=sys.stderr)
+            return 1
+        queue = json.loads(queue_file.read_text(encoding="utf-8")) if queue_file.exists() else []
+        now = time.time()
+        for idx, md_file in enumerate(sorted(out_dir.glob("*.md"))):
+            queue.append({
+                "platform": md_file.stem,
+                "content": md_file.read_text(encoding="utf-8"),
+                "publish_at": now + idx * args.interval_hours * 3600,
+                "status": "pending",
+            })
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        print(f"Queued {len(queue)} posts in {queue_file} (every {args.interval_hours}h).")
+        return 0
+
+    if args.run:
+        if not queue_file.exists():
+            print("Queue is empty.")
+            return 0
+        webhook_url = os.environ.get("RIRI_WEBHOOK_URL", "").strip()
+        queue = json.loads(queue_file.read_text(encoding="utf-8"))
+        now = time.time()
+        for item in queue:
+            if item["status"] == "pending" and item["publish_at"] <= now:
+                if webhook_url:
+                    status, _ = post_json(webhook_url, {"platform": item["platform"], "content": item["content"]})
+                    print(f"[scheduled] {item['platform']}: HTTP {status}")
+                    item["status"] = "published"
+                else:
+                    print(f"[dry-run] {item['platform']} is due (set RIRI_WEBHOOK_URL to publish).")
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        return 0
+
+    print("Use --add to queue posts or --run to publish due posts.")
     return 0
 
 
@@ -833,6 +1472,51 @@ def cmd_consult(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_schedule(args: argparse.Namespace) -> int:
+    import os
+    import time
+
+    queue_file = Path(args.queue)
+    if args.add:
+        out_dir = Path(args.dir)
+        if not out_dir.exists():
+            print(f"Error: {out_dir} not found.", file=sys.stderr)
+            return 1
+        queue = json.loads(queue_file.read_text(encoding="utf-8")) if queue_file.exists() else []
+        now = time.time()
+        for idx, md_file in enumerate(sorted(out_dir.glob("*.md"))):
+            queue.append({
+                "platform": md_file.stem,
+                "content": md_file.read_text(encoding="utf-8"),
+                "publish_at": now + idx * args.interval_hours * 3600,
+                "status": "pending",
+            })
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        print(f"Queued {len(queue)} posts in {queue_file} (every {args.interval_hours}h).")
+        return 0
+
+    if args.run:
+        if not queue_file.exists():
+            print("Queue is empty.")
+            return 0
+        webhook_url = os.environ.get("RIRI_WEBHOOK_URL", "").strip()
+        queue = json.loads(queue_file.read_text(encoding="utf-8"))
+        now = time.time()
+        for item in queue:
+            if item["status"] == "pending" and item["publish_at"] <= now:
+                if webhook_url:
+                    status, _ = post_json(webhook_url, {"platform": item["platform"], "content": item["content"]})
+                    print(f"[scheduled] {item['platform']}: HTTP {status}")
+                    item["status"] = "published"
+                else:
+                    print(f"[dry-run] {item['platform']} is due (set RIRI_WEBHOOK_URL to publish).")
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        return 0
+
+    print("Use --add to queue posts or --run to publish due posts.")
+    return 0
+
+
 def cmd_render(args: argparse.Namespace) -> int:
     import shutil
     import subprocess
@@ -881,6 +1565,51 @@ def cmd_render(args: argparse.Namespace) -> int:
     else:
         print("Warning: ffmpeg not found; skipping video render.")
 
+    return 0
+
+
+def cmd_schedule(args: argparse.Namespace) -> int:
+    import os
+    import time
+
+    queue_file = Path(args.queue)
+    if args.add:
+        out_dir = Path(args.dir)
+        if not out_dir.exists():
+            print(f"Error: {out_dir} not found.", file=sys.stderr)
+            return 1
+        queue = json.loads(queue_file.read_text(encoding="utf-8")) if queue_file.exists() else []
+        now = time.time()
+        for idx, md_file in enumerate(sorted(out_dir.glob("*.md"))):
+            queue.append({
+                "platform": md_file.stem,
+                "content": md_file.read_text(encoding="utf-8"),
+                "publish_at": now + idx * args.interval_hours * 3600,
+                "status": "pending",
+            })
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        print(f"Queued {len(queue)} posts in {queue_file} (every {args.interval_hours}h).")
+        return 0
+
+    if args.run:
+        if not queue_file.exists():
+            print("Queue is empty.")
+            return 0
+        webhook_url = os.environ.get("RIRI_WEBHOOK_URL", "").strip()
+        queue = json.loads(queue_file.read_text(encoding="utf-8"))
+        now = time.time()
+        for item in queue:
+            if item["status"] == "pending" and item["publish_at"] <= now:
+                if webhook_url:
+                    status, _ = post_json(webhook_url, {"platform": item["platform"], "content": item["content"]})
+                    print(f"[scheduled] {item['platform']}: HTTP {status}")
+                    item["status"] = "published"
+                else:
+                    print(f"[dry-run] {item['platform']} is due (set RIRI_WEBHOOK_URL to publish).")
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        return 0
+
+    print("Use --add to queue posts or --run to publish due posts.")
     return 0
 
 
@@ -897,6 +1626,51 @@ def post_json(url: str, payload: dict, headers: dict[str, str] | None = None) ->
         return 0
 
 
+def cmd_schedule(args: argparse.Namespace) -> int:
+    import os
+    import time
+
+    queue_file = Path(args.queue)
+    if args.add:
+        out_dir = Path(args.dir)
+        if not out_dir.exists():
+            print(f"Error: {out_dir} not found.", file=sys.stderr)
+            return 1
+        queue = json.loads(queue_file.read_text(encoding="utf-8")) if queue_file.exists() else []
+        now = time.time()
+        for idx, md_file in enumerate(sorted(out_dir.glob("*.md"))):
+            queue.append({
+                "platform": md_file.stem,
+                "content": md_file.read_text(encoding="utf-8"),
+                "publish_at": now + idx * args.interval_hours * 3600,
+                "status": "pending",
+            })
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        print(f"Queued {len(queue)} posts in {queue_file} (every {args.interval_hours}h).")
+        return 0
+
+    if args.run:
+        if not queue_file.exists():
+            print("Queue is empty.")
+            return 0
+        webhook_url = os.environ.get("RIRI_WEBHOOK_URL", "").strip()
+        queue = json.loads(queue_file.read_text(encoding="utf-8"))
+        now = time.time()
+        for item in queue:
+            if item["status"] == "pending" and item["publish_at"] <= now:
+                if webhook_url:
+                    status, _ = post_json(webhook_url, {"platform": item["platform"], "content": item["content"]})
+                    print(f"[scheduled] {item['platform']}: HTTP {status}")
+                    item["status"] = "published"
+                else:
+                    print(f"[dry-run] {item['platform']} is due (set RIRI_WEBHOOK_URL to publish).")
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        return 0
+
+    print("Use --add to queue posts or --run to publish due posts.")
+    return 0
+
+
 def cmd_render(args: argparse.Namespace) -> int:
     import shutil
     import subprocess
@@ -945,6 +1719,51 @@ def cmd_render(args: argparse.Namespace) -> int:
     else:
         print("Warning: ffmpeg not found; skipping video render.")
 
+    return 0
+
+
+def cmd_schedule(args: argparse.Namespace) -> int:
+    import os
+    import time
+
+    queue_file = Path(args.queue)
+    if args.add:
+        out_dir = Path(args.dir)
+        if not out_dir.exists():
+            print(f"Error: {out_dir} not found.", file=sys.stderr)
+            return 1
+        queue = json.loads(queue_file.read_text(encoding="utf-8")) if queue_file.exists() else []
+        now = time.time()
+        for idx, md_file in enumerate(sorted(out_dir.glob("*.md"))):
+            queue.append({
+                "platform": md_file.stem,
+                "content": md_file.read_text(encoding="utf-8"),
+                "publish_at": now + idx * args.interval_hours * 3600,
+                "status": "pending",
+            })
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        print(f"Queued {len(queue)} posts in {queue_file} (every {args.interval_hours}h).")
+        return 0
+
+    if args.run:
+        if not queue_file.exists():
+            print("Queue is empty.")
+            return 0
+        webhook_url = os.environ.get("RIRI_WEBHOOK_URL", "").strip()
+        queue = json.loads(queue_file.read_text(encoding="utf-8"))
+        now = time.time()
+        for item in queue:
+            if item["status"] == "pending" and item["publish_at"] <= now:
+                if webhook_url:
+                    status, _ = post_json(webhook_url, {"platform": item["platform"], "content": item["content"]})
+                    print(f"[scheduled] {item['platform']}: HTTP {status}")
+                    item["status"] = "published"
+                else:
+                    print(f"[dry-run] {item['platform']} is due (set RIRI_WEBHOOK_URL to publish).")
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        return 0
+
+    print("Use --add to queue posts or --run to publish due posts.")
     return 0
 
 
@@ -995,6 +1814,51 @@ def cmd_consult(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_schedule(args: argparse.Namespace) -> int:
+    import os
+    import time
+
+    queue_file = Path(args.queue)
+    if args.add:
+        out_dir = Path(args.dir)
+        if not out_dir.exists():
+            print(f"Error: {out_dir} not found.", file=sys.stderr)
+            return 1
+        queue = json.loads(queue_file.read_text(encoding="utf-8")) if queue_file.exists() else []
+        now = time.time()
+        for idx, md_file in enumerate(sorted(out_dir.glob("*.md"))):
+            queue.append({
+                "platform": md_file.stem,
+                "content": md_file.read_text(encoding="utf-8"),
+                "publish_at": now + idx * args.interval_hours * 3600,
+                "status": "pending",
+            })
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        print(f"Queued {len(queue)} posts in {queue_file} (every {args.interval_hours}h).")
+        return 0
+
+    if args.run:
+        if not queue_file.exists():
+            print("Queue is empty.")
+            return 0
+        webhook_url = os.environ.get("RIRI_WEBHOOK_URL", "").strip()
+        queue = json.loads(queue_file.read_text(encoding="utf-8"))
+        now = time.time()
+        for item in queue:
+            if item["status"] == "pending" and item["publish_at"] <= now:
+                if webhook_url:
+                    status, _ = post_json(webhook_url, {"platform": item["platform"], "content": item["content"]})
+                    print(f"[scheduled] {item['platform']}: HTTP {status}")
+                    item["status"] = "published"
+                else:
+                    print(f"[dry-run] {item['platform']} is due (set RIRI_WEBHOOK_URL to publish).")
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        return 0
+
+    print("Use --add to queue posts or --run to publish due posts.")
+    return 0
+
+
 def cmd_render(args: argparse.Namespace) -> int:
     import shutil
     import subprocess
@@ -1043,6 +1907,51 @@ def cmd_render(args: argparse.Namespace) -> int:
     else:
         print("Warning: ffmpeg not found; skipping video render.")
 
+    return 0
+
+
+def cmd_schedule(args: argparse.Namespace) -> int:
+    import os
+    import time
+
+    queue_file = Path(args.queue)
+    if args.add:
+        out_dir = Path(args.dir)
+        if not out_dir.exists():
+            print(f"Error: {out_dir} not found.", file=sys.stderr)
+            return 1
+        queue = json.loads(queue_file.read_text(encoding="utf-8")) if queue_file.exists() else []
+        now = time.time()
+        for idx, md_file in enumerate(sorted(out_dir.glob("*.md"))):
+            queue.append({
+                "platform": md_file.stem,
+                "content": md_file.read_text(encoding="utf-8"),
+                "publish_at": now + idx * args.interval_hours * 3600,
+                "status": "pending",
+            })
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        print(f"Queued {len(queue)} posts in {queue_file} (every {args.interval_hours}h).")
+        return 0
+
+    if args.run:
+        if not queue_file.exists():
+            print("Queue is empty.")
+            return 0
+        webhook_url = os.environ.get("RIRI_WEBHOOK_URL", "").strip()
+        queue = json.loads(queue_file.read_text(encoding="utf-8"))
+        now = time.time()
+        for item in queue:
+            if item["status"] == "pending" and item["publish_at"] <= now:
+                if webhook_url:
+                    status, _ = post_json(webhook_url, {"platform": item["platform"], "content": item["content"]})
+                    print(f"[scheduled] {item['platform']}: HTTP {status}")
+                    item["status"] = "published"
+                else:
+                    print(f"[dry-run] {item['platform']} is due (set RIRI_WEBHOOK_URL to publish).")
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        return 0
+
+    print("Use --add to queue posts or --run to publish due posts.")
     return 0, str(exc.reason)
 
 
@@ -1093,6 +2002,51 @@ def cmd_publish(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_schedule(args: argparse.Namespace) -> int:
+    import os
+    import time
+
+    queue_file = Path(args.queue)
+    if args.add:
+        out_dir = Path(args.dir)
+        if not out_dir.exists():
+            print(f"Error: {out_dir} not found.", file=sys.stderr)
+            return 1
+        queue = json.loads(queue_file.read_text(encoding="utf-8")) if queue_file.exists() else []
+        now = time.time()
+        for idx, md_file in enumerate(sorted(out_dir.glob("*.md"))):
+            queue.append({
+                "platform": md_file.stem,
+                "content": md_file.read_text(encoding="utf-8"),
+                "publish_at": now + idx * args.interval_hours * 3600,
+                "status": "pending",
+            })
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        print(f"Queued {len(queue)} posts in {queue_file} (every {args.interval_hours}h).")
+        return 0
+
+    if args.run:
+        if not queue_file.exists():
+            print("Queue is empty.")
+            return 0
+        webhook_url = os.environ.get("RIRI_WEBHOOK_URL", "").strip()
+        queue = json.loads(queue_file.read_text(encoding="utf-8"))
+        now = time.time()
+        for item in queue:
+            if item["status"] == "pending" and item["publish_at"] <= now:
+                if webhook_url:
+                    status, _ = post_json(webhook_url, {"platform": item["platform"], "content": item["content"]})
+                    print(f"[scheduled] {item['platform']}: HTTP {status}")
+                    item["status"] = "published"
+                else:
+                    print(f"[dry-run] {item['platform']} is due (set RIRI_WEBHOOK_URL to publish).")
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        return 0
+
+    print("Use --add to queue posts or --run to publish due posts.")
+    return 0
+
+
 def cmd_render(args: argparse.Namespace) -> int:
     import shutil
     import subprocess
@@ -1141,6 +2095,51 @@ def cmd_render(args: argparse.Namespace) -> int:
     else:
         print("Warning: ffmpeg not found; skipping video render.")
 
+    return 0
+
+
+def cmd_schedule(args: argparse.Namespace) -> int:
+    import os
+    import time
+
+    queue_file = Path(args.queue)
+    if args.add:
+        out_dir = Path(args.dir)
+        if not out_dir.exists():
+            print(f"Error: {out_dir} not found.", file=sys.stderr)
+            return 1
+        queue = json.loads(queue_file.read_text(encoding="utf-8")) if queue_file.exists() else []
+        now = time.time()
+        for idx, md_file in enumerate(sorted(out_dir.glob("*.md"))):
+            queue.append({
+                "platform": md_file.stem,
+                "content": md_file.read_text(encoding="utf-8"),
+                "publish_at": now + idx * args.interval_hours * 3600,
+                "status": "pending",
+            })
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        print(f"Queued {len(queue)} posts in {queue_file} (every {args.interval_hours}h).")
+        return 0
+
+    if args.run:
+        if not queue_file.exists():
+            print("Queue is empty.")
+            return 0
+        webhook_url = os.environ.get("RIRI_WEBHOOK_URL", "").strip()
+        queue = json.loads(queue_file.read_text(encoding="utf-8"))
+        now = time.time()
+        for item in queue:
+            if item["status"] == "pending" and item["publish_at"] <= now:
+                if webhook_url:
+                    status, _ = post_json(webhook_url, {"platform": item["platform"], "content": item["content"]})
+                    print(f"[scheduled] {item['platform']}: HTTP {status}")
+                    item["status"] = "published"
+                else:
+                    print(f"[dry-run] {item['platform']} is due (set RIRI_WEBHOOK_URL to publish).")
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        return 0
+
+    print("Use --add to queue posts or --run to publish due posts.")
     return 0
 
 
@@ -1191,6 +2190,51 @@ def cmd_consult(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_schedule(args: argparse.Namespace) -> int:
+    import os
+    import time
+
+    queue_file = Path(args.queue)
+    if args.add:
+        out_dir = Path(args.dir)
+        if not out_dir.exists():
+            print(f"Error: {out_dir} not found.", file=sys.stderr)
+            return 1
+        queue = json.loads(queue_file.read_text(encoding="utf-8")) if queue_file.exists() else []
+        now = time.time()
+        for idx, md_file in enumerate(sorted(out_dir.glob("*.md"))):
+            queue.append({
+                "platform": md_file.stem,
+                "content": md_file.read_text(encoding="utf-8"),
+                "publish_at": now + idx * args.interval_hours * 3600,
+                "status": "pending",
+            })
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        print(f"Queued {len(queue)} posts in {queue_file} (every {args.interval_hours}h).")
+        return 0
+
+    if args.run:
+        if not queue_file.exists():
+            print("Queue is empty.")
+            return 0
+        webhook_url = os.environ.get("RIRI_WEBHOOK_URL", "").strip()
+        queue = json.loads(queue_file.read_text(encoding="utf-8"))
+        now = time.time()
+        for item in queue:
+            if item["status"] == "pending" and item["publish_at"] <= now:
+                if webhook_url:
+                    status, _ = post_json(webhook_url, {"platform": item["platform"], "content": item["content"]})
+                    print(f"[scheduled] {item['platform']}: HTTP {status}")
+                    item["status"] = "published"
+                else:
+                    print(f"[dry-run] {item['platform']} is due (set RIRI_WEBHOOK_URL to publish).")
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        return 0
+
+    print("Use --add to queue posts or --run to publish due posts.")
+    return 0
+
+
 def cmd_render(args: argparse.Namespace) -> int:
     import shutil
     import subprocess
@@ -1239,6 +2283,51 @@ def cmd_render(args: argparse.Namespace) -> int:
     else:
         print("Warning: ffmpeg not found; skipping video render.")
 
+    return 0
+
+
+def cmd_schedule(args: argparse.Namespace) -> int:
+    import os
+    import time
+
+    queue_file = Path(args.queue)
+    if args.add:
+        out_dir = Path(args.dir)
+        if not out_dir.exists():
+            print(f"Error: {out_dir} not found.", file=sys.stderr)
+            return 1
+        queue = json.loads(queue_file.read_text(encoding="utf-8")) if queue_file.exists() else []
+        now = time.time()
+        for idx, md_file in enumerate(sorted(out_dir.glob("*.md"))):
+            queue.append({
+                "platform": md_file.stem,
+                "content": md_file.read_text(encoding="utf-8"),
+                "publish_at": now + idx * args.interval_hours * 3600,
+                "status": "pending",
+            })
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        print(f"Queued {len(queue)} posts in {queue_file} (every {args.interval_hours}h).")
+        return 0
+
+    if args.run:
+        if not queue_file.exists():
+            print("Queue is empty.")
+            return 0
+        webhook_url = os.environ.get("RIRI_WEBHOOK_URL", "").strip()
+        queue = json.loads(queue_file.read_text(encoding="utf-8"))
+        now = time.time()
+        for item in queue:
+            if item["status"] == "pending" and item["publish_at"] <= now:
+                if webhook_url:
+                    status, _ = post_json(webhook_url, {"platform": item["platform"], "content": item["content"]})
+                    print(f"[scheduled] {item['platform']}: HTTP {status}")
+                    item["status"] = "published"
+                else:
+                    print(f"[dry-run] {item['platform']} is due (set RIRI_WEBHOOK_URL to publish).")
+        queue_file.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+        return 0
+
+    print("Use --add to queue posts or --run to publish due posts.")
     return 0
 
 
